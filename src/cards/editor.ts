@@ -3,112 +3,61 @@ import type { HaFormSchema } from '@homeassistant-extras/hass/components/ha-form
 import type { SelectOption } from '@homeassistant-extras/hass/data/selector';
 import type { HomeAssistant } from '@homeassistant-extras/hass/types';
 import { localize } from '@localize/localize';
-import type { Config, SectionConfig } from '@type/config';
+import {
+  type Config,
+  DEFAULT_STATS,
+  type SectionConfig,
+  SWITCH_KEYS,
+  type Thresholds,
+} from '@type/config';
 import type { TranslationKey } from '@type/locale';
 import { html, LitElement, nothing, type TemplateResult } from 'lit';
 import { state } from 'lit/decorators.js';
 
-// Constants for repeated patterns
-const ADGUARD_INTEGRATION_FILTER = [
-  {
-    integration: 'adguard',
-  },
-];
+const ADGUARD_INTEGRATION_FILTER = [{ integration: 'adguard' }];
 
-const ADGUARD_ENTITY_FILTER = [
-  {
-    integration: 'adguard',
-    domain: ['button', 'sensor', 'switch'],
-  },
-];
+const options = (
+  hass: HomeAssistant,
+  values: readonly string[],
+  prefix: string,
+): SelectOption[] =>
+  values.map((value) => ({
+    value,
+    label: localize(hass, `${prefix}.${value}` as TranslationKey),
+  }));
 
-const getSwitchSpacingOptions = (hass: HomeAssistant): SelectOption[] => {
-  const l = (label: TranslationKey) => localize(hass, label);
-  return [
-    {
-      label: l('editor.flex_default'),
-      value: 'flex',
-    },
-    {
-      label: l('editor.space_around'),
-      value: 'space-around',
-    },
-    {
-      label: l('editor.space_between'),
-      value: 'space-between',
-    },
-  ];
-};
-
-const getSectionExcludeOptions = (hass: HomeAssistant): SelectOption[] => {
-  const l = (label: TranslationKey) => localize(hass, label);
-  return [
-    {
-      label: l('editor.header'),
-      value: 'header',
-    },
-    {
-      label: l('editor.statistics'),
-      value: 'statistics',
-    },
-    {
-      label: l('editor.sensors'),
-      value: 'sensors',
-    },
-    {
-      label: l('editor.switches'),
-      value: 'switches',
-    },
-    {
-      label: l('editor.footer'),
-      value: 'footer',
-    },
-  ];
-};
-
-const getCollapsedSectionOptions = (hass: HomeAssistant): SelectOption[] => {
-  const l = (label: TranslationKey) => localize(hass, label);
-  return [
-    {
-      label: l('editor.switches'),
-      value: 'switches',
-    },
-  ];
-};
+const multiSelect = (opts: SelectOption[]) => ({
+  select: { multiple: true, mode: 'list' as const, options: opts },
+});
 
 const ACTION_SCHEMA: HaFormSchema[] = [
   {
     name: 'tap_action',
     label: 'editor.tap_action',
-    selector: {
-      ui_action: {},
-    },
+    selector: { ui_action: {} },
   },
   {
     name: 'hold_action',
     label: 'editor.hold_action',
-    selector: {
-      ui_action: {},
-    },
+    selector: { ui_action: {} },
   },
   {
     name: 'double_tap_action',
     label: 'editor.double_tap_action',
-    selector: {
-      ui_action: {},
-    },
+    selector: { ui_action: {} },
   },
 ];
 
-const getSchema = (hass: HomeAssistant): HaFormSchema[] => {
+export const getSchema = (
+  hass: HomeAssistant,
+  config: Config,
+): HaFormSchema[] => {
+  const switchOpts = options(hass, SWITCH_KEYS, 'editor.switch');
   return [
     {
       name: 'device_id',
       selector: {
-        device: {
-          filter: ADGUARD_INTEGRATION_FILTER,
-          multiple: true,
-        },
+        device: { filter: ADGUARD_INTEGRATION_FILTER, multiple: true },
       },
       required: true,
       label: 'editor.adguard_device',
@@ -120,25 +69,95 @@ const getSchema = (hass: HomeAssistant): HaFormSchema[] => {
       flatten: true,
       icon: 'mdi:text-short',
       schema: [
-        {
-          name: 'title',
-          required: false,
-          label: 'editor.card_title',
-          selector: {
-            text: {},
-          },
-        },
+        { name: 'title', label: 'editor.card_title', selector: { text: {} } },
         {
           name: 'icon',
-          required: false,
           label: 'editor.card_icon',
+          selector: { icon: { placeholder: 'mdi:shield-check' } },
+        },
+      ],
+    },
+    {
+      name: 'statistics',
+      label: 'editor.statistics',
+      type: 'expandable',
+      flatten: true,
+      icon: 'mdi:chart-box-outline',
+      schema: [
+        {
+          name: 'stats',
+          label: 'editor.stats',
+          selector: multiSelect(options(hass, DEFAULT_STATS, 'card.stats')),
+        },
+        {
+          name: 'sparklines',
+          label: 'editor.sparklines',
+          selector: multiSelect(options(hass, DEFAULT_STATS, 'card.stats')),
+        },
+      ],
+    },
+    {
+      name: 'switches_group',
+      label: 'editor.switches',
+      type: 'expandable',
+      flatten: true,
+      icon: 'mdi:toggle-switch-outline',
+      schema: [
+        {
+          name: 'switches',
+          label: 'editor.switch_mode',
           selector: {
-            icon: {
-              placeholder: 'mdi:shield-check',
+            select: {
+              mode: 'dropdown',
+              options: ['active', 'all', 'list'].map((v) => ({
+                value: v,
+                label: localize(
+                  hass,
+                  `editor.switch_mode_${v}` as TranslationKey,
+                ),
+              })),
             },
           },
         },
+        ...(config.switches === 'list'
+          ? [
+              {
+                name: 'switch_list',
+                label: 'editor.switch_list',
+                selector: multiSelect(switchOpts),
+              },
+            ]
+          : []),
+        {
+          name: 'expected_on',
+          label: 'editor.expected_on',
+          selector: multiSelect(switchOpts),
+        },
       ],
+    },
+    {
+      name: 'thresholds',
+      label: 'editor.health',
+      type: 'expandable',
+      icon: 'mdi:heart-pulse',
+      schema: (
+        [
+          'latency_warning',
+          'latency_critical',
+          'ratio_min',
+          'ratio_max',
+        ] as const
+      ).map((name) => ({
+        name,
+        label: `editor.${name}`,
+        selector: {
+          number: {
+            mode: 'box',
+            min: 0,
+            ...(name.startsWith('ratio') ? { max: 100 } : {}),
+          },
+        },
+      })),
     },
     {
       name: 'layout',
@@ -150,163 +169,87 @@ const getSchema = (hass: HomeAssistant): HaFormSchema[] => {
         {
           name: 'exclude_sections',
           label: 'editor.sections_to_exclude',
-          required: false,
-          selector: {
-            select: {
-              multiple: true,
-              mode: 'list' as const,
-              options: getSectionExcludeOptions(hass),
-            },
-          },
+          selector: multiSelect(
+            options(
+              hass,
+              ['header', 'health', 'statistics', 'switches', 'details'],
+              'editor.section',
+            ),
+          ),
         },
         {
           name: 'collapsed_sections',
           label: 'editor.sections_collapsed_by_default',
-          required: false,
-          selector: {
-            select: {
-              multiple: true,
-              mode: 'list' as const,
-              options: getCollapsedSectionOptions(hass),
-            },
-          },
-        },
-        {
-          name: 'switch_style',
-          label: 'editor.style_for_switches',
-          required: false,
-          selector: {
-            select: {
-              multiple: false,
-              mode: 'dropdown' as const,
-              options: getSwitchSpacingOptions(hass),
-            },
-          },
+          selector: multiSelect(
+            options(hass, ['switches', 'details'], 'editor.section'),
+          ),
         },
         {
           name: 'exclude_entities',
           label: 'editor.entities_to_exclude',
-          required: false,
           selector: {
             entity: {
               multiple: true,
-              filter: ADGUARD_INTEGRATION_FILTER,
-            },
-          },
-        },
-        {
-          name: 'entity_order',
-          label: 'editor.entity_display_order',
-          required: false,
-          selector: {
-            entity: {
-              multiple: true,
-              filter: ADGUARD_ENTITY_FILTER,
+              filter: { integration: 'adguard' },
             },
           },
         },
       ],
     },
     {
-      name: 'styles',
-      label: 'editor.styles.label',
-      flatten: true,
-      type: 'expandable',
-      icon: 'mdi:brush-variant',
-      schema: [
-        {
-          name: 'switch_spacing',
-          label: 'editor.switch_spacing',
-          required: false,
-          selector: {
-            select: {
-              multiple: false,
-              mode: 'dropdown' as const,
-              options: getSwitchSpacingOptions(hass),
-            },
-          },
-        },
-        {
-          name: 'styles',
-          label: 'editor.styles.css_styles',
-          type: 'expandable',
-          icon: 'mdi:spray',
-          schema: [
-            {
-              name: 'card',
-              label: 'editor.styles.card_styles',
-              selector: {
-                object: {},
-              },
-            },
-            {
-              name: 'section',
-              label: 'editor.styles.section_styles',
-              selector: {
-                object: {},
-              },
-            },
-          ],
-        },
-      ],
-    },
-    {
-      name: 'interactions',
+      name: 'stat_actions',
       label: 'editor.interactions',
       type: 'expandable',
-      flatten: true,
       icon: 'mdi:gesture-tap',
-      schema: [
-        {
-          name: 'badge',
-          label: 'editor.badge',
-          type: 'expandable',
-          icon: 'mdi:badge-account-horizontal',
-          schema: ACTION_SCHEMA,
-        },
-        {
-          name: 'status',
-          label: 'editor.status',
-          type: 'expandable',
-          icon: 'mdi:check-circle-outline',
-          schema: ACTION_SCHEMA,
-        },
-        {
-          name: 'stats',
-          label: 'editor.statistics',
-          type: 'expandable',
-          icon: 'mdi:counter',
-          schema: ACTION_SCHEMA,
-        },
-        {
-          name: 'info',
-          label: 'editor.information',
-          type: 'expandable',
-          icon: 'mdi:information-outline',
-          schema: ACTION_SCHEMA,
-        },
-      ],
+      schema: ACTION_SCHEMA,
     },
-  ];
+  ] as HaFormSchema[];
+};
+
+const isEmpty = (obj: object | undefined) =>
+  !!obj &&
+  (Object.keys(obj).length === 0 ||
+    Object.values(obj).every((v) => v === undefined || v === null || v === ''));
+
+/**
+ * Cleans an editor value: drops empty lists/objects, collapses a single
+ * device id to a string.
+ */
+export const cleanConfig = (input: Config): Config => {
+  const config = { ...input };
+
+  if (Array.isArray(config.device_id) && config.device_id.length === 1) {
+    config.device_id = config.device_id[0]!;
+  }
+
+  if (isEmpty(config.stat_actions as SectionConfig | undefined)) {
+    delete config.stat_actions;
+  }
+  if (isEmpty(config.thresholds as Thresholds | undefined)) {
+    delete config.thresholds;
+  }
+  if (config.switches !== 'list') {
+    delete config.switch_list;
+  }
+
+  for (const key of [
+    'exclude_entities',
+    'exclude_sections',
+    'entity_order',
+    'collapsed_sections',
+  ] as const) {
+    if (!config[key]?.length) delete config[key];
+  }
+
+  return config;
 };
 
 export class AdGuardCardEditor extends LitElement {
-  /**
-   * Card configuration object
-   */
   @state()
   private _config!: Config;
 
-  /**
-   * Home Assistant instance
-   * Not marked as @state as it's handled differently
-   */
   public hass!: HomeAssistant;
 
-  /**
-   * renders the lit element card
-   * @returns {TemplateResult} The rendered HTML template
-   */
   override render(): TemplateResult | typeof nothing {
     if (!this.hass || !this._config) {
       return nothing;
@@ -316,7 +259,7 @@ export class AdGuardCardEditor extends LitElement {
       <ha-form
         .hass=${this.hass}
         .data=${this._config}
-        .schema=${getSchema(this.hass)}
+        .schema=${getSchema(this.hass, this._config)}
         .computeLabel=${(s: HaFormSchema) =>
           localize(this.hass, s.label as TranslationKey)}
         @value-changed=${this._valueChanged}
@@ -324,64 +267,18 @@ export class AdGuardCardEditor extends LitElement {
     `;
   }
 
-  /**
-   * Sets up the card configuration
-   * @param {Config} config - The card configuration
-   */
   setConfig(config: Config) {
-    this._config = config;
-    // Normalize device_id: convert string to array for multiple selector compatibility
-    if (typeof config.device_id === 'string') {
-      this._config = { ...config, device_id: [config.device_id] };
-    } else {
-      this._config = config;
-    }
+    // the device selector is multiple → always hand it an array
+    this._config =
+      typeof config.device_id === 'string'
+        ? { ...config, device_id: [config.device_id] }
+        : config;
   }
 
   private _valueChanged(ev: CustomEvent) {
-    const config = ev.detail.value as Config;
-
-    // Normalize device_id: convert single-item array to string for cleaner configs
-    if (Array.isArray(config.device_id) && config.device_id.length === 1) {
-      config.device_id = config.device_id[0]!;
-    }
-
-    const shouldDelete = (obj: SectionConfig | undefined) =>
-      obj &&
-      (Object.keys(obj).length === 0 || Object.values(obj).every((f) => !f));
-
-    if (shouldDelete(config.stats)) {
-      delete config.stats;
-    }
-    if (shouldDelete(config.info)) {
-      delete config.info;
-    }
-    if (shouldDelete(config.badge)) {
-      delete config.badge;
-    }
-    if (shouldDelete(config.status)) {
-      delete config.status;
-    }
-
-    if (!config.exclude_entities?.length) {
-      delete config.exclude_entities;
-    }
-
-    if (!config.exclude_sections?.length) {
-      delete config.exclude_sections;
-    }
-
-    if (!config.entity_order?.length) {
-      delete config.entity_order;
-    }
-
-    if (!config.collapsed_sections?.length) {
-      delete config.collapsed_sections;
-    }
+    const config = cleanConfig(ev.detail.value as Config);
 
     // @ts-expect-error config-changed is a HA editor event not in the local fireEvent map
-    fireEvent(this, 'config-changed', {
-      config,
-    });
+    fireEvent(this, 'config-changed', { config });
   }
 }

@@ -13,6 +13,7 @@ export interface HassUpdateEvent {
 declare global {
   interface HASSDomEvents {
     'hass-update': HassUpdateEvent;
+    'hass-more-info': { entityId: string };
   }
 }
 

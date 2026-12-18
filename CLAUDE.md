@@ -40,30 +40,32 @@ This is a **Home Assistant custom Lovelace card** for monitoring and controlling
 - `adguard-compact-card` → `AdGuardCard` from `@cards/card`
 - `adguard-compact-card-editor` → `AdGuardCardEditor` from `@cards/editor` (visual YAML editor)
 
-The card type users reference in YAML is `custom:adguard`.
+The card type users reference in YAML is `custom:adguard-compact-card`.
 
 ### Layered layout under `src/`
 
 - `cards/` — Lit components: the main `card.ts`, the `editor.ts`, plus `components/` (sub-elements rendered by the card) and `mixins/` (shared Lit mixin classes).
 - `delegates/` — Non-UI logic. `retrievers/` pull entities/devices/state out of HASS; `utils/` are pure helpers; `action-handler-delegate.ts` wires tap/hold/double-tap from HA's action system.
 - Home Assistant types/helpers come from `@homeassistant-extras/hass` (not vendored in this repo).
-- `html/` — Lit `html`-template render functions used by the card.
+- `html/compact.ts` — all Lit render functions (header, health bar, tiles + sparklines, switch chips, details). Takes a `RenderContext` from the card; UI state lives in `cards/card.ts`.
 - `config/` — Card configuration schema and defaults.
 - `types/` — Shared TypeScript types (config shape, sensor shape, etc.).
 - `common/` — Cross-layer utilities.
-- `localize/` + `translations/` — i18n. Supported languages today: English, Spanish, Greek, Italian. See `TRANSLATIONS.md` before adding a language.
+- `localize/` + `translations/` — i18n (`en`, `de`). `types/locale.ts` mirrors `en.json`; a test enforces identical key sets across languages.
+- `common/health.ts`, `common/switch-filter.ts`, `common/sparkline.ts` — pure logic, unit-tested.
+- `delegates/retrievers/statistics.ts` — single `recorder/statistics_during_period` call (5-minute means, 24h) for the sparklines.
 - `styles.ts` — Shared CSS at the card level.
 
 ### Data flow
 
 1. HA passes a config object (single `device_id` or array) into the card.
 2. `delegates/retrievers` walk the HA device/entity registries and current state to discover the AdGuard entities (sensors, switches, buttons, binary sensors, update entities) attached to those device(s). Discovery uses entity naming patterns and translation keys — see `README.md` "Auto-discovery".
-3. The Lit card renders sections (header, statistics tiles, chart, sensors, switches, footer) from `html/` templates, applying optional `styles`, `exclude_sections`, `exclude_entities`, `entity_order`, `collapsed_sections`, etc.
-4. Tap/hold/double-tap on configurable regions (`badge`, `stats`, `info`) goes through `action-handler-delegate.ts` into HA's standard action dispatch.
+3. The card evaluates health, fetches sparkline statistics every 5 minutes (aligned to the recorder, paused while the tab is hidden) and renders header, health bar, tiles, switches and details via `html/compact.ts`.
+4. Tile actions (`stat_actions`) go through `action-handler-delegate.ts`; switch chips are handled in the card (toggle, protection-off confirmation, hold → more-info).
 
 ### Multi-AdGuard mode
 
-When `device_id` is an array, the card aggregates switches across instances and shows a combined header status (Running / Partial / `N/M`). Statistics tiles still come from the **first** instance only — keep that limitation in mind when adding new aggregations. Actions fan out to every configured instance (see the README warning about more-info/navigation conflicts).
+When `device_id` is an array, discovery still merges switches into the first instance; stats, health and the header come from the **first** instance only. Proper multi-instance support (tabs) is on the roadmap.
 
 ### TypeScript path aliases
 

@@ -1,12 +1,48 @@
 import type { ActionConfig } from '@homeassistant-extras/hass/data/lovelace/config/action';
-import type { AdGuardDevice } from '@type/types';
-import type { Translation, TranslationKey } from './locale';
+
+/** Translation keys of the stat sensors that can be shown as tiles */
+export type StatKey =
+  | 'dns_queries'
+  | 'dns_queries_blocked'
+  | 'dns_queries_blocked_ratio'
+  | 'average_processing_speed';
+
+/** Translation keys of the AdGuard Home switches (core integration) */
+export type SwitchKey =
+  | 'protection'
+  | 'filtering'
+  | 'query_log'
+  | 'safe_browsing'
+  | 'parental'
+  | 'safe_search'
+  | 'dhcp';
+
+/** Which switches are shown */
+export type SwitchMode = 'active' | 'all' | 'list';
+
+export type Sections =
+  'header' | 'health' | 'statistics' | 'switches' | 'details';
+export type CollapsibleSections = 'switches' | 'details';
+
+export interface Thresholds {
+  /** Average processing speed (ms) at which the health turns to warning */
+  latency_warning?: number;
+
+  /** Average processing speed (ms) at which the health turns to critical */
+  latency_critical?: number;
+
+  /** Lower bound of the block ratio (%), below → warning */
+  ratio_min?: number;
+
+  /** Upper bound of the block ratio (%), above → warning */
+  ratio_max?: number;
+}
 
 /**
- * Configuration settings for the AdGuard card
+ * Configuration settings for the AdGuard compact card
  */
 export interface Config {
-  /** Unique identifier for the device */
+  /** AdGuard Home device id(s). Stats and health come from the first one. */
   device_id: string | string[];
 
   /** Card title */
@@ -15,47 +51,39 @@ export interface Config {
   /** Card icon */
   icon?: string;
 
-  /** actions for badge */
-  badge?: SectionConfig;
+  /** Stat tiles in display order (default: all four) */
+  stats?: StatKey[];
 
-  /** actions for status */
-  status?: SectionConfig;
+  /** Stat tiles that get a 24h sparkline (default: ratio + speed) */
+  sparklines?: StatKey[];
 
-  /** actions for stats boxes */
-  stats?: SectionConfig;
+  /** Which switches to show (default: active) */
+  switches?: SwitchMode;
 
-  /** actions for info section */
-  info?: SectionConfig;
+  /** Switches to show when `switches: list`, in order */
+  switch_list?: SwitchKey[];
 
-  /** The entities to exclude */
-  exclude_entities?: string[];
+  /** Switches that must be on; off → health warning/critical (default: protection, filtering) */
+  expected_on?: SwitchKey[];
 
-  /** The sections to exclude */
+  /** Health thresholds */
+  thresholds?: Thresholds;
+
+  /** Sections to hide */
   exclude_sections?: Sections[];
 
-  /** The order in which entities should be displayed */
-  entity_order?: string[];
-
-  /** Sections that should be collapsed by default */
+  /** Sections collapsed by default (default: details) */
   collapsed_sections?: CollapsibleSections[];
 
-  /** Style for the switches */
-  switch_spacing?: SwitchSpacing;
+  /** Entities to remove */
+  exclude_entities?: string[];
 
-  /** Custom styling configuration */
-  styles?: {
-    /** CSS properties for the card container */
-    card?: Record<string, string>;
+  /** Custom entity order (applies to switches and details) */
+  entity_order?: string[];
 
-    /** CSS properties for collapsible sections */
-    section?: Record<string, string>;
-  };
+  /** Actions for the stat tiles (default: more-info) */
+  stat_actions?: SectionConfig;
 }
-
-export type SwitchSpacing = 'flex' | 'space-around' | 'space-between';
-export type CollapsibleSections = 'switches';
-export type Sections =
-  'header' | 'statistics' | 'sensors' | 'switches' | 'footer';
 
 export interface SectionConfig {
   /** Action to perform on tap */
@@ -68,21 +96,35 @@ export interface SectionConfig {
   double_tap_action?: ActionConfig;
 }
 
-export interface DashboardStatConfig extends StatBoxConfig {
-  /** Key of the sensor in the AdGuardDevice */
-  sensorKey: keyof AdGuardDevice;
-}
+export const DEFAULT_STATS: StatKey[] = [
+  'dns_queries',
+  'dns_queries_blocked',
+  'dns_queries_blocked_ratio',
+  'average_processing_speed',
+];
 
-export interface StatBoxConfig {
-  /** Title of the stat box */
-  title: TranslationKey;
+export const DEFAULT_SPARKLINES: StatKey[] = [
+  'dns_queries_blocked_ratio',
+  'average_processing_speed',
+];
 
-  /** The entity to display */
-  footer: TranslationKey | Translation;
+export const DEFAULT_EXPECTED_ON: SwitchKey[] = ['protection', 'filtering'];
 
-  /** The element to attach the action to */
-  className: string;
+export const DEFAULT_COLLAPSED: CollapsibleSections[] = ['details'];
 
-  /** Icon name for the background (mdi icon) */
-  icon: string;
-}
+export const DEFAULT_THRESHOLDS: Required<
+  Pick<Thresholds, 'latency_warning' | 'latency_critical'>
+> = {
+  latency_warning: 50,
+  latency_critical: 200,
+};
+
+export const SWITCH_KEYS: SwitchKey[] = [
+  'protection',
+  'filtering',
+  'query_log',
+  'safe_browsing',
+  'parental',
+  'safe_search',
+  'dhcp',
+];

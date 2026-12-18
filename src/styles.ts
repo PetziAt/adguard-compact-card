@@ -1,351 +1,280 @@
 import { css } from 'lit';
 
 /**
- * Shared collapsible section styles
- */
-export const collapsibleStyles = css`
-  .collapsible-section {
-    margin: 0;
-  }
-
-  .section-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 16px;
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .section-header span {
-    font-weight: 500;
-  }
-
-  .caret-icon {
-    transition: transform 0.3s ease;
-    display: var(--user--section--caret--display, block);
-  }
-
-  .hidden {
-    max-height: 0;
-    opacity: 0;
-    margin: 0;
-    padding: 0;
-  }
-`;
-
-/**
- * Static CSS styles for the AdGuard Card
- * Modified to support grouped pairs of elements and background icons
+ * Card styles. Colors only via Home Assistant theme variables.
+ * Logical properties (inline-start/end) keep the layout RTL-ready.
  */
 export const styles = css`
-  ${collapsibleStyles}
+  :host {
+    --acc-ok: var(--success-color, #43a047);
+    --acc-warning: var(--warning-color, #ffa600);
+    --acc-critical: var(--error-color, #db4437);
+    --acc-on: var(
+      --state-switch-on-color,
+      var(--state-active-color, var(--primary-color))
+    );
+    --acc-gap: 8px;
+    --acc-radius: var(--ha-card-border-radius, 12px);
+  }
 
   ha-card {
-    overflow: hidden;
-  }
-
-  /* Card header styles */
-  .card-header {
+    container-type: inline-size;
+    padding: 10px 12px 12px;
     display: flex;
-    justify-content: space-between;
-    padding: 16px 16px 0;
+    flex-direction: column;
+    gap: var(--acc-gap);
   }
 
-  .name {
+  ha-icon,
+  ha-state-icon {
+    --mdc-icon-size: 18px;
+    flex: none;
+  }
+
+  /* header */
+  .header {
     display: flex;
     align-items: center;
-    font-size: 1.2rem;
+    gap: 8px;
+    min-height: 24px;
+  }
+  .header-icon.on {
+    color: var(--acc-ok);
+  }
+  .header-icon.off {
+    color: var(--acc-critical);
+  }
+  .title {
     font-weight: 500;
-  }
-
-  .name ha-icon {
-    margin-right: 8px;
-  }
-
-  .status {
-    display: flex;
-    font-weight: 500;
-  }
-
-  .status ha-icon {
-    margin-right: 4px;
-  }
-
-  .card-content {
-    padding: 16px 16px 0px 16px;
-  }
-
-  /* Dashboard-style layout with grouped stat boxes */
-  .dashboard-stats {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-
-  /* Stat groups - will appear side by side on larger screens */
-  .stat-group {
-    display: flex;
-    gap: 12px;
+    font-size: 1.05em;
     flex: 1;
-  }
-
-  .stat-box {
-    border-radius: 8px;
-    display: flex;
-    flex-direction: column;
-    color: white;
-    transition: transform 0.2s;
-    min-height: 120px;
-    min-width: 120px;
-    flex: 1;
-    position: relative;
     overflow: hidden;
-    cursor: pointer;
-  }
-
-  .stat-box:hover {
-    transform: scale(1.02);
-  }
-
-  /* New: Stat Icon (Background) */
-  .stat-icon {
-    position: absolute;
-    right: 10px;
-    top: 50%;
-    transform: translateY(-50%);
-    opacity: 0.2;
-    z-index: 1;
-  }
-
-  .stat-icon ha-icon {
-    --mdc-icon-size: 80px;
-    color: rgba(255, 255, 255, 0.8);
-  }
-
-  /* Content container to position above the icon */
-  .stat-content {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-  }
-
-  .stat-header {
-    font-size: 1rem;
-    padding: 12px 12px 0px 12px;
-  }
-
-  .stat-value {
-    font-size: 2rem;
-    font-weight: bold;
-    padding: 8px 12px 0;
-    flex: 1;
-  }
-
-  .stat-footer {
-    width: 100%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.8rem;
-    background: rgba(0, 0, 0, 0.1);
-    padding: 2px 12px;
-    margin-top: auto; /* Push to the bottom */
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    box-sizing: border-box;
-  }
-
-  /* Dashboard boxes - muted versions of AdGuard colors */
-  .queries-box {
-    background-color: rgba(92, 127, 195, 0.85);
-  }
-
-  .blocked-box {
-    background-color: rgba(171, 43, 25, 0.85);
-  }
-
-  .percentage-box {
-    background-color: rgba(243, 156, 18, 0.85);
-  }
-
-  .domains-box {
-    background-color: rgba(0, 166, 90, 0.85);
-  }
-
-  /* Additional stats styling - specialized responsive grid */
-  .additional-stats {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-  }
-
-  .additional-stat {
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    font-size: 0.9rem;
-    color: var(--secondary-text-color);
-    padding: 8px;
-    border-radius: 4px;
-    min-width: 120px;
-    /* Allow text to wrap if needed */
-    white-space: normal;
-    overflow: hidden;
-  }
-
-  .additional-stat ha-state-icon {
-    margin-right: 8px;
-    color: var(--secondary-text-color);
-  }
-
-  .switches {
-    display: flex;
-    flex-wrap: wrap;
-    overflow: hidden;
-    justify-content: space-between;
-  }
-
-  /* Version information styles */
-  .version-info {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    padding: 8px 16px 16px;
-    font-size: 0.85rem;
-    color: var(--secondary-text-color);
-    border-top: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
-    gap: 12px;
-  }
-
-  .version-item {
-    display: flex;
-    align-items: center;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
-
-  .version-item.update-available {
-    border-left: 3px solid var(--warning-color, #ff9800);
-    padding-left: 8px;
-    margin-left: -8px;
-  }
-
-  .version-label {
-    margin-right: 4px;
-    font-weight: 700;
-  }
-
-  .version-text {
+  .version {
     display: inline-flex;
     align-items: center;
-  }
-
-  .version-separator {
-    margin: 0 4px;
+    gap: 4px;
+    font-size: 0.8em;
     color: var(--secondary-text-color);
-  }
-
-  .version-latest {
-    color: var(--warning-color, #ff9800);
-    font-weight: 600;
-  }
-
-  /* Very small screen adjustments */
-  @media (max-width: 400px) {
-    .stat-group {
-      flex-direction: column;
-    }
-  }
-
-  /* Click action button styles */
-  mwc-button {
-    margin: 4px;
     cursor: pointer;
   }
-
-  mwc-button.primary {
-    --mdc-theme-primary: var(--success-color);
+  .version.has-update {
+    color: var(--acc-warning);
+    font-weight: 500;
+  }
+  .version ha-icon {
+    --mdc-icon-size: 14px;
   }
 
-  mwc-button.warning {
-    --mdc-theme-primary: var(--warning-color);
-  }
-
-  mwc-button ha-icon {
-    margin-right: 3px;
-  }
-
-  /* Switch styles */
-  .remaining-time {
-    font-size: 1.2rem;
-    font-weight: 400;
-  }
-
-  .remaining-time::before {
-    content: '-';
-    margin: 0px 8px;
-  }
-
-  .space-around {
-    justify-content: space-around;
-  }
-
-  .space-between > state-card-content {
-    width: 100%;
-  }
-
-  /* Status icon styles */
-  .multi-status {
-    font-size: 0.9rem;
-    margin-left: 8px;
-    opacity: 0.8;
-  }
-
-  /* Divider styles */
-  .divider {
-    height: 1px;
-    background-color: var(--secondary-text-color);
-    width: 100%;
-    margin: 10px 16px;
-  }
-
-  /* Warning badge styles */
-  .warning-badge {
+  /* health */
+  .health {
     display: flex;
     align-items: center;
-    justify-content: center;
-    width: 25px;
-    height: 25px;
-    border-radius: 50%;
-    background-color: var(--warning-color, #ff9800);
-    color: var(--secondary-text-color);
-    font-weight: bolder;
-    font-size: 1rem;
-    margin-right: 8px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-    min-width: 25px;
-    transition:
-      transform 0.2s ease,
-      filter 0.2s ease,
-      box-shadow 0.2s ease;
-    will-change: transform, filter;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    font-size: 0.85em;
+    background: color-mix(in srgb, var(--acc-color) 14%, transparent);
+    color: var(--acc-color);
   }
-
-  .warning-badge:hover,
-  .warning-badge:focus-visible {
-    transform: translateY(-1px) scale(1.06);
-    filter: brightness(1.05);
-    box-shadow:
-      0 6px 12px rgba(0, 0, 0, 0.25),
-      0 0 0 3px var(--warning-color, #ff9800);
+  .health.ok {
+    --acc-color: var(--acc-ok);
   }
-
-  .badge {
+  .health.warning {
+    --acc-color: var(--acc-warning);
+  }
+  .health.critical {
+    --acc-color: var(--acc-critical);
+  }
+  .health.clickable {
     cursor: pointer;
+  }
+  .health ha-icon {
+    --mdc-icon-size: 16px;
+  }
+  .health-label {
+    font-weight: 500;
+  }
+  .health-count {
+    flex: 1;
+    text-align: end;
+  }
+  .issues {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.8em;
+  }
+  .issues li {
+    padding: 3px 8px;
+    border-inline-start: 3px solid var(--acc-warning);
+    margin-block: 2px;
+    cursor: pointer;
+  }
+  .issues li.critical {
+    border-inline-start-color: var(--acc-critical);
+  }
+
+  /* tiles */
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--acc-gap);
+  }
+  @container (min-width: 400px) {
+    .tiles {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .tile {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: var(--secondary-background-color, rgba(127, 127, 127, 0.1));
+    cursor: pointer;
+    min-width: 0;
+    --acc-color: var(--primary-color);
+  }
+  .tile.warning {
+    --acc-color: var(--acc-warning);
+  }
+  .tile.critical {
+    --acc-color: var(--acc-critical);
+  }
+  .tile.warning .tile-value,
+  .tile.critical .tile-value {
+    color: var(--acc-color);
+  }
+  .tile-head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--secondary-text-color);
+    font-size: 0.75em;
+  }
+  .tile-head ha-icon {
+    --mdc-icon-size: 14px;
+  }
+  .tile-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tile-value {
+    font-size: 1.15em;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .unit {
+    font-size: 0.75em;
+    font-weight: 400;
+    margin-inline-start: 1px;
+  }
+  .spark {
+    width: 100%;
+    height: 22px;
+    display: block;
+  }
+  .spark.empty {
+    height: 22px;
+  }
+  .spark-line {
+    fill: none;
+    stroke: var(--acc-color);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+  .spark-area {
+    fill: var(--acc-color);
+    opacity: 0.15;
+  }
+
+  /* sections */
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    font-size: 0.85em;
+    color: var(--secondary-text-color);
+    user-select: none;
+  }
+  .section-title {
+    font-weight: 500;
+  }
+  .summary {
+    margin-inline-start: auto;
+  }
+
+  /* switch chips */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 18px;
+    font-size: 0.85em;
+    cursor: pointer;
+    background: var(--secondary-background-color, rgba(127, 127, 127, 0.1));
+    color: var(--secondary-text-color);
+    transition: background 0.2s;
+  }
+  .chip.on {
+    background: color-mix(in srgb, var(--acc-on) 18%, transparent);
+    color: var(--primary-text-color);
+  }
+  .chip.on ha-state-icon {
+    color: var(--acc-on);
+  }
+  .chip.off ha-state-icon {
+    color: var(--acc-critical);
+  }
+  .chip.confirming {
+    background: color-mix(in srgb, var(--acc-critical) 22%, transparent);
+    color: var(--acc-critical);
+    font-weight: 500;
+  }
+
+  /* details */
+  .details-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 2px 12px;
+    margin-top: 6px;
+    font-size: 0.85em;
+  }
+  .detail {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    min-width: 0;
+  }
+  .detail-name {
+    color: var(--secondary-text-color);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .detail-value {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .message {
+    padding: 8px;
+    color: var(--secondary-text-color);
   }
 `;

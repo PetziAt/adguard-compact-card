@@ -83,29 +83,40 @@ Zustand = höchster Schweregrad aller Checks. Tippen auf die Leiste listet die I
 - `switches: active | all | [liste]` – `active` zeigt nur aktuell eingeschaltete **plus** alle aus `expected_on` (damit ein abgefallener Pflicht-Schalter sichtbar bleibt).
 - Abschalten von **Schutz** erfordert einen Bestätigungs-Tap innerhalb 5 s.
 
-## Config-Schema (v1)
+## Config-Schema (v1, umgesetzt)
 
 ```yaml
 type: custom:adguard-compact-card
-device_id: ce76bd55d8e9587c90f289b0b3a7dddd   # Pflicht
-title: AdGuard                                 # optional
-stats:                                         # Reihenfolge = Anzeige
+device_id: ce76bd55d8e9587c90f289b0b3a7dddd # Pflicht (Liste möglich, Stats/Health vom ersten)
+title: AdGuard # optional
+icon: mdi:shield-check # optional
+stats: # Reihenfolge = Anzeige, Default alle vier
   - dns_queries
   - dns_queries_blocked
-  - dns_queries_blocked_ratio: { graph: true }
-  - average_processing_speed: { graph: true }
-switches: active                               # active | all | [translation_keys]
-expected_on: [protection, filtering]
+  - dns_queries_blocked_ratio
+  - average_processing_speed
+sparklines: # Default: ratio + speed
+  - dns_queries_blocked_ratio
+  - average_processing_speed
+switches: active # active | all | list
+switch_list: [protection, filtering] # nur bei switches: list
+expected_on: [protection, filtering] # Default
 thresholds:
-  average_processing_speed: { warning: 50, critical: 200 }
-sections:
-  switches: { collapsed: false }
-  details: { collapsed: true, show: true }
+  latency_warning: 50 # Default
+  latency_critical: 200 # Default
+  ratio_min: 10 # optional
+  ratio_max: 60 # optional
+exclude_sections: [] # header | health | statistics | switches | details
+collapsed_sections: [details] # Default; switches | details
 exclude_entities: []
-tap_action / hold_action / double_tap_action  # pro Kachel, wie adguard-card
+entity_order: []
+stat_actions: # Default: tap → more-info
+  tap_action: { action: more-info }
 ```
 
-Visueller Editor für alle Optionen (HA-Selectors).
+Schalter: Tap = toggle (Schutz aus: zweiter Tap innerhalb 5 s), Hold/Double-Tap = more-info.
+
+Visueller Editor deckt alle Optionen ab (`entity_order` nur YAML).
 
 ## i18n
 

@@ -1,104 +1,238 @@
-import { renderAdGuardCard } from '@/html/bake-pi';
+import { evaluateHealth, type Health } from '@common/health';
+import type { SparkPoint } from '@common/sparkline';
+import {
+  fetchSparklines,
+  msUntilNextRefresh,
+  SPARK_WINDOW_MS,
+} from '@delegates/retrievers/statistics';
 import { getConfigDevice } from '@delegates/utils/get-config-device';
 import { getAdGuardSetup } from '@delegates/utils/get-setup';
 import { fireEvent } from '@homeassistant-extras/hass/common/dom/fire_event';
 import type { HomeAssistant } from '@homeassistant-extras/hass/types';
-import type { Config } from '@type/config';
+import { renderCompactCard } from '@html/compact';
+import { localize } from '@localize/localize';
+import {
+  type CollapsibleSections,
+  type Config,
+  DEFAULT_COLLAPSED,
+  DEFAULT_SPARKLINES,
+  DEFAULT_STATS,
+} from '@type/config';
+import type { AdGuardSetup, EntityInformation } from '@type/types';
 import equal from 'fast-deep-equal';
 import { type CSSResult, html, LitElement } from 'lit';
 import { state } from 'lit/decorators.js';
 import { styles } from '../styles';
-import type { AdGuardSetup } from '../types/types';
+
+/** Time window for the turn-off confirmation of protection */
+export const CONFIRM_MS = 5000;
 
 /**
- * AdGuard card class
+ * AdGuard compact card
  * @extends {LitElement}
  */
 export class AdGuardCard extends LitElement {
-  /**
-   * Card configuration object
-   */
   @state()
   private _config!: Config;
 
-  /**
-   * AdGuard setup information
-   */
   @state()
   protected _setup!: AdGuardSetup;
 
-  /**
-   * Home Assistant instance
-   * Not marked as @state as it's handled differently
-   */
-  private _hass!: HomeAssistant;
+  @state()
+  private _sparks: Record<string, SparkPoint[]> = {};
 
-  /**
-   * Returns the component's styles
-   */
+  @state()
+  private _sparkTo = Date.now();
+
+  @state()
+  private _collapsed = new Set<CollapsibleSections>(DEFAULT_COLLAPSED);
+
+  @state()
+  private _healthOpen = false;
+
+  @state()
+  private _confirmEntity?: string;
+
+  private _hass!: HomeAssistant;
+  private _refreshTimer?: ReturnType<typeof setTimeout>;
+  private _confirmTimer?: ReturnType<typeof setTimeout>;
+  private _sparkIds = '';
+  private readonly _onVisibility = () => {
+    if (!document.hidden && Date.now() - this._sparkTo > 5 * 60 * 1000) {
+      void this._refreshSparks();
+    }
+  };
+
   static override get styles(): CSSResult {
     return styles;
   }
 
-  /**
-   * Sets up the card configuration
-   * @param {Config} config - The card configuration
-   */
   setConfig(config: Config) {
+    if (!config?.device_id) {
+      throw new Error('device_id is required');
+    }
     if (!equal(config, this._config)) {
       this._config = config;
+      this._collapsed = new Set(config.collapsed_sections ?? DEFAULT_COLLAPSED);
+      this._sparkIds = '';
     }
   }
 
-  /**
-   * Updates the card's state when Home Assistant state changes
-   * @param {HomeAssistant} hass - The Home Assistant instance
-   */
   set hass(hass: HomeAssistant) {
     this._hass = hass;
+    if (!this._config) return;
 
     const setup = getAdGuardSetup(hass, this._config);
-
     if (setup && !equal(setup, this._setup)) {
       this._setup = setup;
-    } else {
-      // update children who are subscribed
-      fireEvent(this, 'hass-update', {
-        hass,
-      });
+    }
+
+    // (re)load sparklines when the set of graphed entities changes
+    const ids = this._sparkEntityIds().join(',');
+    if (ids !== this._sparkIds) {
+      this._sparkIds = ids;
+      void this._refreshSparks();
     }
   }
 
-  // card configuration
+  override connectedCallback() {
+    super.connectedCallback();
+    document.addEventListener('visibilitychange', this._onVisibility);
+    if (this._hass && this._config) {
+      void this._refreshSparks();
+    }
+  }
+
+  override disconnectedCallback() {
+    super.disconnectedCallback();
+    document.removeEventListener('visibilitychange', this._onVisibility);
+    clearTimeout(this._refreshTimer);
+    clearTimeout(this._confirmTimer);
+    this._refreshTimer = undefined;
+  }
+
   static getConfigElement() {
     return document.createElement('adguard-compact-card-editor');
   }
 
   public static async getStubConfig(hass: HomeAssistant): Promise<Config> {
     const device = await getConfigDevice(hass);
-
     return {
       device_id: device?.id ?? '',
     };
   }
 
+  /** Sections view sizing */
+  public getGridOptions() {
+    return { columns: 12, min_columns: 6, rows: 'auto' };
+  }
+
+  /** Masonry view sizing (≈ 50 px per unit) */
+  public getCardSize() {
+    return 3;
+  }
+
+  private _sparkEntityIds(): string[] {
+    const device = this._setup?.holes[0];
+    if (!device) return [];
+    const stats = this._config.stats ?? DEFAULT_STATS;
+    const sparks = this._config.sparklines ?? DEFAULT_SPARKLINES;
+    return stats
+      .filter((k) => sparks.includes(k))
+      .map((k) => device[k]?.entity_id)
+      .filter((id): id is string => id !== undefined);
+  }
+
+  private async _refreshSparks(): Promise<void> {
+    clearTimeout(this._refreshTimer);
+    if (!this.isConnected || !this._hass) return;
+
+    this._refreshTimer = setTimeout(
+      () => void this._refreshSparks(),
+      msUntilNextRefresh(),
+    );
+    if (document.hidden) return;
+
+    const ids = this._sparkEntityIds();
+    if (ids.length === 0) return;
+    const now = Date.now();
+    try {
+      this._sparks = await fetchSparklines(this._hass, ids, now);
+      this._sparkTo = now;
+    } catch (err) {
+      // keep the last data; the tiles still show the live state
+      console.warn('adguard-compact-card: statistics fetch failed', err);
+    }
+  }
+
+  private _toggleSection(section: CollapsibleSections) {
+    const next = new Set(this._collapsed);
+    if (next.has(section)) next.delete(section);
+    else next.add(section);
+    this._collapsed = next;
+  }
+
+  /**
+   * Tap toggles; turning protection off needs a second tap within 5 s.
+   * Hold opens more-info.
+   */
+  private _switchAction(entity: EntityInformation, action: string) {
+    if (action === 'hold' || action === 'double_tap') {
+      fireEvent(this, 'hass-more-info', { entityId: entity.entity_id });
+      return;
+    }
+
+    const needsConfirm =
+      entity.translation_key === 'protection' && entity.state === 'on';
+    if (needsConfirm && this._confirmEntity !== entity.entity_id) {
+      this._confirmEntity = entity.entity_id;
+      clearTimeout(this._confirmTimer);
+      this._confirmTimer = setTimeout(() => {
+        this._confirmEntity = undefined;
+      }, CONFIRM_MS);
+      return;
+    }
+
+    clearTimeout(this._confirmTimer);
+    this._confirmEntity = undefined;
+    void this._hass.callService('switch', 'toggle', {
+      entity_id: entity.entity_id,
+    });
+  }
+
   override render() {
     if (!this._hass || !this._config) {
-      return html`<ha-card>
-        <div class="card-content">
-          <div class="no-devices">Loading...</div>
-        </div>
-      </ha-card>`;
+      return html`<ha-card><div class="message">Loading…</div></ha-card>`;
     }
 
-    if (!this._setup || !this._setup.holes || this._setup.holes.length === 0) {
-      return html`<ha-card>
-        <div class="card-content">
-          <div class="no-setup">No instances found</div>
-        </div>
-      </ha-card>`;
+    const primary = this._setup?.holes?.[0];
+    if (!primary) {
+      return html`<ha-card
+        ><div class="message">
+          ${localize(this._hass, 'card.ui.no_setup')}
+        </div></ha-card
+      >`;
     }
 
-    return renderAdGuardCard(this, this._hass, this._setup, this._config);
+    const health: Health = evaluateHealth(primary, this._config);
+
+    return renderCompactCard({
+      element: this,
+      hass: this._hass,
+      config: this._config,
+      setup: this._setup,
+      health,
+      sparks: this._sparks,
+      sparkTo: this._sparkTo,
+      sparkFrom: this._sparkTo - SPARK_WINDOW_MS,
+      collapsed: this._collapsed,
+      healthOpen: this._healthOpen,
+      confirmEntity: this._confirmEntity,
+      onToggleSection: (s) => this._toggleSection(s),
+      onToggleHealth: () => {
+        this._healthOpen = !this._healthOpen;
+      },
+      onSwitchAction: (e, a) => this._switchAction(e, a),
+    });
   }
 }

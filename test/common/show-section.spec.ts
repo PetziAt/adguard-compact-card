@@ -14,22 +14,22 @@ describe('section-display.ts', () => {
       // Act & Assert - test all available section types
       expect(show(config, 'header')).to.be.true;
       expect(show(config, 'statistics')).to.be.true;
-      expect(show(config, 'sensors')).to.be.true;
+      expect(show(config, 'details')).to.be.true;
       expect(show(config, 'switches')).to.be.true;
-      expect(show(config, 'footer')).to.be.true;
+      expect(show(config, 'health')).to.be.true;
     });
 
     it('should return true when section is not in exclude_sections', () => {
       // Arrange
       const config: Config = {
         device_id: 'test_device',
-        exclude_sections: ['statistics', 'sensors'],
+        exclude_sections: ['statistics', 'details'],
       };
 
       // Act & Assert
       expect(show(config, 'header')).to.be.true;
       expect(show(config, 'switches')).to.be.true;
-      expect(show(config, 'footer')).to.be.true;
+      expect(show(config, 'health')).to.be.true;
     });
 
     it('should return false when section is in exclude_sections', () => {
@@ -56,9 +56,9 @@ describe('section-display.ts', () => {
       // Act & Assert
       expect(show(config, 'header')).to.be.true;
       expect(show(config, 'statistics')).to.be.true;
-      expect(show(config, 'sensors')).to.be.true;
+      expect(show(config, 'details')).to.be.true;
       expect(show(config, 'switches')).to.be.true;
-      expect(show(config, 'footer')).to.be.true;
+      expect(show(config, 'health')).to.be.true;
     });
   });
 });

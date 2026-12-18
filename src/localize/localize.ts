@@ -1,56 +1,39 @@
 import type { HomeAssistant } from '@homeassistant-extras/hass/types';
 import type { TranslationKey } from '@type/locale';
 
-import * as bg from '../translations/bg.json';
 import * as de from '../translations/de.json';
-import * as el from '../translations/el.json';
 import * as en from '../translations/en.json';
-import * as es from '../translations/es.json';
-import * as fr from '../translations/fr.json';
-import * as it from '../translations/it.json';
 // Import other languages as needed above this line and in order
 
 // Define supported languages
 const languages: Record<string, unknown> = {
-  bg: bg,
-  el: el,
-  en: en,
-  es: es,
   de: de,
-  it: it,
-  fr: fr,
+  en: en,
   // Add more languages here in order
 };
 
 /**
- * Localize a string based on the user's language preference.
- * It will first check if the string exists in the user's language.
- * If not, it will fall back to English.
- * @param hass - The Home Assistant object containing the user's language preference.
- * @param key - The key for the localized string.
- * @param search - The string to be replaced in the localized string.
- * @param replace - The string to replace the search string with.
- * @returns The localized string.
+ * Localize a string based on the user's language preference, falling back
+ * to English, then to the key itself. `{placeholders}` are replaced from `vars`.
+ * @param hass - Home Assistant object (language)
+ * @param key - Translation key
+ * @param vars - Placeholder values, e.g. `{ name: 'Filtering' }`
+ * @returns The localized string
  */
 export const localize = (
   hass: HomeAssistant,
   key: TranslationKey,
-  search = '',
-  replace = '',
+  vars: Record<string, string | number> = {},
 ): string => {
-  let translated: string | undefined;
-
-  translated =
+  const translated =
     getNestedTranslation(languages[hass.language], key) ??
     getNestedTranslation(languages.en, key) ??
     key;
 
-  // Replace placeholders
-  if (search !== '' && replace !== '') {
-    translated = translated.replace(search, replace);
-  }
-
-  return translated;
+  return Object.entries(vars).reduce(
+    (s, [k, v]) => s.replaceAll(`{${k}}`, String(v)),
+    translated,
+  );
 };
 
 // Helper function to safely navigate nested objects

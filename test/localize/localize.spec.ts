@@ -1,139 +1,46 @@
 import type { HomeAssistant } from '@homeassistant-extras/hass/types';
 import { localize } from '@localize/localize';
-import type { TranslationKey } from '@type/locale';
 import { expect } from 'chai';
-import * as sinon from 'sinon';
+import * as de from '../../src/translations/de.json';
+import * as en from '../../src/translations/en.json';
 
-// These are actual translation keys we know exist in the app
-const VALID_KEYS: TranslationKey[] = [
-  'card.stats.total_queries',
-  'card.stats.safe_searches',
-  'card.stats.queries_blocked',
-  'card.stats.list_blocked_queries',
-  'card.stats.percentage_blocked',
-  'card.stats.list_all_queries',
-  'card.stats.average_processing_speed',
-  'card.stats.processing_speed_info',
-];
+const hass = (language: string) => ({ language }) as HomeAssistant;
 
-// A key that doesn't exist
-const INVALID_KEY = 'this.key.does.not.exist' as TranslationKey;
+const keysOf = (obj: object, prefix = ''): string[] =>
+  Object.entries(obj)
+    .filter(([k]) => k !== 'default')
+    .flatMap(([k, v]) =>
+      typeof v === 'object' ? keysOf(v, `${prefix}${k}.`) : [`${prefix}${k}`],
+    );
 
-describe('localize.ts', () => {
-  let mockHass: HomeAssistant;
-
-  beforeEach(() => {
-    // Create a mock HomeAssistant instance for testing
-    mockHass = {
-      language: 'en',
-    } as HomeAssistant;
+describe('localize', () => {
+  it('translates to the user language', () => {
+    expect(localize(hass('de'), 'card.stats.dns_queries')).to.equal('Abfragen');
+    expect(localize(hass('en'), 'card.stats.dns_queries')).to.equal('Queries');
   });
 
-  afterEach(() => {
-    sinon.restore();
+  it('falls back to English for unknown languages', () => {
+    expect(localize(hass('xx'), 'card.health.ok')).to.equal('Healthy');
   });
 
-  describe('language selection', () => {
-    it('should use the language specified in hass object', () => {
-      // Testing with a key that exists in the English translations
-      const result = localize(mockHass, VALID_KEYS[0]!, '', '');
-      expect(result).to.be.a('string');
-      expect(result).to.not.equal(VALID_KEYS[0]!); // Should not return the key itself
-    });
-
-    it('should fall back to English when specified language is not supported', () => {
-      // Set an unsupported language
-      mockHass.language = 'unsupported-language';
-
-      // Still should get a valid translation from English
-      const result = localize(mockHass, VALID_KEYS[0]!, '', '');
-      expect(result).to.be.a('string');
-      expect(result).to.not.equal(VALID_KEYS[0]!); // Should not return the key itself
-    });
-
-    it('should fall back to English when no language is specified', () => {
-      // Set language to undefined
-      // @ts-ignore
-      mockHass.language = undefined;
-
-      // Should get the English translation
-      const result = localize(mockHass, VALID_KEYS[0]!, '', '');
-      expect(result).to.be.a('string');
-      expect(result).to.not.equal(VALID_KEYS[0]!); // Should not return the key itself
-    });
+  it('falls back to the key when missing', () => {
+    expect(localize(hass('en'), 'nope' as never)).to.equal('nope');
   });
 
-  describe('key resolution', () => {
-    it('should correctly resolve various translation keys', () => {
-      // Check all valid keys
-      for (const key of VALID_KEYS) {
-        const result = localize(mockHass, key, '', '');
-        expect(result).to.be.a('string');
-        expect(result).to.not.equal(key); // Should not return the key itself
-      }
-    });
-
-    it('should return the key itself when the key does not exist', () => {
-      const result = localize(mockHass, INVALID_KEY, '', '');
-      expect(result).to.equal(INVALID_KEY);
-    });
-
-    it('should handle partial path resolution', () => {
-      // This is a key where part of the path exists but not the full path
-      const partialKey = 'card.stats.non_existent_subkey' as TranslationKey;
-      const result = localize(mockHass, partialKey, '', '');
-      expect(result).to.equal(partialKey);
-    });
+  it('replaces placeholders', () => {
+    expect(
+      localize(hass('de'), 'card.health.switch_off', { name: 'Filterung' }),
+    ).to.equal('Filterung ist aus');
+    expect(
+      localize(hass('en'), 'card.health.latency', {
+        name: 'Latency',
+        value: 60,
+        limit: 50,
+      }),
+    ).to.equal('Latency 60 ms ≥ 50 ms');
   });
 
-  describe('string replacement', () => {
-    it('should replace placeholders in the localized string', () => {
-      // Use the safe_searches key which typically has a placeholder
-      const key = 'card.stats.safe_searches';
-      const originalText = localize(mockHass, key as TranslationKey, '', '');
-
-      // Now with replacement
-      const result = localize(
-        mockHass,
-        key as TranslationKey,
-        '{number}',
-        '42',
-      );
-
-      // The result should be different from the original if placeholder was replaced
-      expect(result).to.not.equal(originalText);
-      expect(result).to.include('42');
-    });
-
-    it('should not modify the string when search parameter is empty', () => {
-      const result = localize(mockHass, VALID_KEYS[0]!, '', 'replacement');
-      const original = localize(mockHass, VALID_KEYS[0]!, '', '');
-      expect(result).to.equal(original);
-    });
-
-    it('should not modify the string when replace parameter is empty', () => {
-      const result = localize(mockHass, VALID_KEYS[0]!, 'search', '');
-      const original = localize(mockHass, VALID_KEYS[0]!, '', '');
-      expect(result).to.equal(original);
-    });
-
-    it('should not modify the string when the search term is not found', () => {
-      const original = localize(mockHass, VALID_KEYS[0]!, '', '');
-      const result = localize(
-        mockHass,
-        VALID_KEYS[0]!,
-        'non-existent-term',
-        'replacement',
-      );
-      expect(result).to.equal(original);
-    });
-  });
-
-  describe('edge cases', () => {
-    it('should handle empty keys gracefully', () => {
-      const emptyKey = '' as TranslationKey;
-      const result = localize(mockHass, emptyKey, '', '');
-      expect(result).to.equal(emptyKey);
-    });
+  it('de has exactly the same keys as en', () => {
+    expect(keysOf(de).sort()).to.deep.equal(keysOf(en).sort());
   });
 });

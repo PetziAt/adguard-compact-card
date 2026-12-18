@@ -1,62 +1,76 @@
 {
   "card": {
     "stats": {
-      "total_queries": "DNS Queries",
-      "safe_searches": "{number} safe searches",
-      "queries_blocked": "Blocked by Filters",
-      "list_blocked_queries": "List blocked queries",
-      "percentage_blocked": "Percentage Blocked",
-      "list_all_queries": "List all queries",
-      "average_processing_speed": "Processing Speed",
-      "processing_speed_info": "Processing time"
+      "dns_queries": "Queries",
+      "dns_queries_blocked": "Blocked",
+      "dns_queries_blocked_ratio": "Block ratio",
+      "average_processing_speed": "Latency"
     },
     "sections": {
-      "switches": "Switches"
+      "switches": "Protection",
+      "details": "Details"
     },
-    "units": {
-      "seconds": "seconds",
-      "second": "second",
-      "minutes": "minutes",
-      "minute": "minute",
-      "hours": "hours",
-      "hour": "hour"
+    "health": {
+      "ok": "Healthy",
+      "warning": "Warning",
+      "critical": "Critical",
+      "issues": "{count} issue(s)",
+      "unavailable": "{name} unavailable",
+      "switch_off": "{name} is off",
+      "latency": "{name} {value} ms ≥ {limit} ms",
+      "ratio_low": "{name} {value} % < {limit} %",
+      "ratio_high": "{name} {value} % > {limit} %"
     },
     "ui": {
-      "partial": "Partial"
+      "confirm_off": "Tap again to turn off",
+      "update_available": "Update available",
+      "no_setup": "No AdGuard Home device found",
+      "loading": "Loading…"
     }
   },
   "editor": {
-    "space_around": "Space Around",
-    "space_between": "Space Between",
-    "header": "Header",
-    "footer": "Footer",
-    "statistics": "Statistics",
-    "sensors": "Sensors",
-    "switches": "Switches",
-    "tap_action": "Tap Action",
-    "hold_action": "Hold Action",
-    "double_tap_action": "Double Tap Action",
+    "adguard_device": "AdGuard Home device",
     "content": "Content",
-    "card_title": "Card Title",
-    "card_icon": "Card Icon",
+    "card_title": "Card title",
+    "card_icon": "Card icon",
+    "statistics": "Statistics",
+    "stats": "Stat tiles",
+    "sparklines": "Tiles with 24h sparkline",
+    "switches": "Switches",
+    "switch_mode": "Show switches",
+    "switch_mode_active": "Active + required",
+    "switch_mode_all": "All",
+    "switch_mode_list": "Selected",
+    "switch_list": "Selected switches",
+    "expected_on": "Required switches (off → warning)",
+    "health": "Health",
+    "latency_warning": "Latency warning (ms)",
+    "latency_critical": "Latency critical (ms)",
+    "ratio_min": "Block ratio minimum (%)",
+    "ratio_max": "Block ratio maximum (%)",
     "layout": "Layout",
-    "sections_to_exclude": "Sections to exclude",
+    "sections_to_exclude": "Sections to hide",
     "sections_collapsed_by_default": "Sections collapsed by default",
-    "style_for_switches": "Style for switches",
     "entities_to_exclude": "Entities to exclude",
-    "styles": {
-      "label": "Styles",
-      "css_styles": "Your CSS Styles",
-      "card_styles": "Card Styles",
-      "section_styles": "Section Styles"
+    "interactions": "Stat tile actions",
+    "tap_action": "Tap action",
+    "hold_action": "Hold action",
+    "double_tap_action": "Double tap action",
+    "section": {
+      "header": "Header",
+      "health": "Health bar",
+      "statistics": "Stat tiles",
+      "switches": "Switches",
+      "details": "Details"
     },
-    "switch_spacing": "Switch Spacing",
-    "interactions": "Interactions",
-    "badge": "Badge",
-    "status": "Status",
-    "information": "Information",
-    "adguard_device": "AdGuard Device",
-    "entity_display_order": "Entity display order (click in order)",
-    "flex_default": "Flex (default)"
+    "switch": {
+      "protection": "Protection",
+      "filtering": "Filtering",
+      "query_log": "Query log",
+      "safe_browsing": "Safe browsing",
+      "parental": "Parental control",
+      "safe_search": "Safe search",
+      "dhcp": "DHCP server"
+    }
   }
 }

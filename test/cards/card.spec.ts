@@ -1,162 +1,291 @@
-import { styles } from '@/styles';
-import { AdGuardCard } from '@cards/card';
-import * as getAdGuardModule from '@delegates/utils/get-adguard';
+import { AdGuardCard, CONFIRM_MS } from '@cards/card';
 import * as getConfigDeviceModule from '@delegates/utils/get-config-device';
+import * as getSetupModule from '@delegates/utils/get-setup';
 import type { HomeAssistant } from '@homeassistant-extras/hass/types';
-import { fixture } from '@open-wc/testing-helpers';
+import { fixture, fixtureCleanup } from '@open-wc/testing-helpers';
+import { entity, makeDevice } from '@test/helpers/device';
 import type { Config } from '@type/config';
 import type { AdGuardDevice } from '@type/types';
 import { expect } from 'chai';
-import type { TemplateResult } from 'lit';
-import { stub } from 'sinon';
+import { html } from 'lit';
+import {
+  type SinonFakeTimers,
+  type SinonStub,
+  stub,
+  useFakeTimers,
+} from 'sinon';
+
+const tag = 'adguard-compact-card';
 
 describe('AdGuardCard', () => {
-  let mockHass: HomeAssistant;
-  let mockDevice: AdGuardDevice;
-  let mockConfig: Config;
-  let getAdGuardStub: sinon.SinonStub;
-  let getConfigDeviceStub: sinon.SinonStub;
+  let hass: HomeAssistant;
+  let device: AdGuardDevice;
+  let setupStub: SinonStub;
+  let callWS: SinonStub;
+
+  const mount = async (config: Partial<Config> = {}) => {
+    const el = await fixture<AdGuardCard>(
+      html`<adguard-compact-card></adguard-compact-card>`,
+    );
+    el.setConfig({ device_id: 'dev1', ...config });
+    el.hass = hass;
+    await el.updateComplete;
+    return el;
+  };
+
+  const $ = (el: AdGuardCard, sel: string) => el.shadowRoot!.querySelector(sel);
+  const $$ = (el: AdGuardCard, sel: string) =>
+    Array.from(el.shadowRoot!.querySelectorAll(sel));
+
+  before(() => {
+    if (!customElements.get(tag)) customElements.define(tag, AdGuardCard);
+    // HA provides <action-handler>; a no-op stand-in for the directive
+    if (!customElements.get('action-handler')) {
+      customElements.define(
+        'action-handler',
+        class extends HTMLElement {
+          bind() {}
+        },
+      );
+    }
+  });
 
   beforeEach(() => {
-    // Create a mock HomeAssistant instance
-    mockHass = {
-      callService: stub(),
-      states: {
-        'binary_sensor.pi_hole_status': {
-          state: 'on',
-          entity_id: 'binary_sensor.pi_hole_status',
-          attributes: {
-            friendly_name: 'AdGuard Status',
-          },
-        },
-      },
-    } as unknown as HomeAssistant;
-
-    if (!customElements.get('adguard-compact-card')) {
-      customElements.define('adguard-compact-card', AdGuardCard);
-    }
-
-    // Create mock device
-    mockDevice = {
-      device_id: 'adguard_device',
-      status: {
-        entity_id: 'binary_sensor.pi_hole_status',
-        state: 'on',
-        attributes: { friendly_name: 'AdGuard Status' },
-        translation_key: undefined,
-      },
-      switch_pi_hole: {
-        entity_id: 'switch.pi_hole',
-        state: 'on',
-        attributes: {},
-        translation_key: undefined,
-      },
-      dns_queries: {
-        entity_id: 'sensor.dns_queries',
-        state: '12345',
-        attributes: {},
-        translation_key: 'dns_queries',
-      },
-    } as any as AdGuardDevice;
-
-    // Create mock config
-    mockConfig = {
-      device_id: 'adguard_device',
-    };
-
-    // Stub getAdGuard function
-    getAdGuardStub = stub(getAdGuardModule, 'getAdGuard').returns(mockDevice);
-
-    // Stub getConfigDevice function for getStubConfig
-    getConfigDeviceStub = stub(
-      getConfigDeviceModule,
-      'getConfigDevice',
-    ).resolves({
-      id: 'adguard_device',
-      config_entries: ['entry_1'],
-      name: 'AdGuard',
-      identifiers: [],
-      manufacturer: null,
-      model: null,
-      model_id: null,
-      name_by_user: null,
-      serial_number: null,
+    device = makeDevice();
+    callWS = stub().resolves({
+      'sensor.ratio': [
+        { start: Date.now() - 600_000, mean: 25 },
+        { start: Date.now() - 300_000, mean: 27 },
+      ],
     });
+    hass = {
+      language: 'de',
+      states: {},
+      callService: stub().resolves(),
+      callWS,
+    } as unknown as HomeAssistant;
+    setupStub = stub(getSetupModule, 'getAdGuardSetup').callsFake(() => ({
+      holes: [device],
+    }));
   });
 
   afterEach(() => {
-    // Restore stubs
-    getAdGuardStub.restore();
-    getConfigDeviceStub.restore();
+    setupStub.restore();
+    fixtureCleanup();
   });
 
-  it('should not update when hass changes but device data remains the same', () => {
-    const card = new AdGuardCard();
+  describe('config', () => {
+    it('requires device_id', () => {
+      const el = new AdGuardCard();
+      expect(() => el.setConfig({} as Config)).to.throw('device_id');
+    });
 
-    // Set initial config and hass
-    card.setConfig(mockConfig);
-    card.hass = mockHass;
+    it('stub config uses the first AdGuard device', async () => {
+      const s = stub(getConfigDeviceModule, 'getConfigDevice').resolves({
+        id: 'abc',
+      } as never);
+      expect(await AdGuardCard.getStubConfig(hass)).to.deep.equal({
+        device_id: 'abc',
+      });
+      s.restore();
+    });
 
-    // First call to getAdGuard
-    expect(getAdGuardStub.calledOnce).to.be.true;
-
-    // Set hass again with same device data
-    card.hass = { ...mockHass };
-
-    // Should not call getAdGuard again since device is the same
-    expect(getAdGuardStub.calledTwice).to.be.true;
-  });
-
-  it('should getStubConfig correctly', async () => {
-    const stubConfig = await AdGuardCard.getStubConfig(mockHass);
-
-    // Check that getConfigDevice was called
-    expect(getConfigDeviceStub.calledOnce).to.be.true;
-
-    // Check that returned config is correct
-    expect(stubConfig).to.deep.equal({
-      device_id: 'adguard_device',
+    it('returns the editor element and grid options', () => {
+      expect(AdGuardCard.getConfigElement().tagName.toLowerCase()).to.equal(
+        'adguard-compact-card-editor',
+      );
+      expect(new AdGuardCard().getGridOptions()).to.include({ columns: 12 });
     });
   });
 
-  it('should handle empty device ID in getStubConfig', async () => {
-    // Update stub to return null/undefined
-    getConfigDeviceStub.resolves(undefined);
+  describe('render', () => {
+    it('shows a message without a device', async () => {
+      setupStub.returns(undefined);
+      const el = await mount();
+      expect($(el, '.message')!.textContent).to.contain('Kein AdGuard');
+    });
 
-    const stubConfig = await AdGuardCard.getStubConfig(mockHass);
+    it('renders header with version, healthy bar, 4 tiles, no footer', async () => {
+      const el = await mount();
+      expect($(el, '.title')!.textContent).to.equal('AdGuard');
+      expect($(el, '.version')!.textContent).to.contain('v0.107.71');
+      expect($(el, '.version.has-update')).to.equal(null);
+      expect($(el, '.health.ok')!.textContent).to.contain('Gesund');
+      expect($$(el, '.tile')).to.have.length(4);
+      expect($$(el, '.tile-label').map((e) => e.textContent)).to.deep.equal([
+        'Abfragen',
+        'Blockiert',
+        'Blockquote',
+        'Latenz',
+      ]);
+      expect($(el, '.footer')).to.equal(null);
+    });
 
-    // Should return empty string for device_id
-    expect(stubConfig).to.deep.equal({
-      device_id: '',
+    it('shows the update hint in the header', async () => {
+      device.updates = [
+        entity('update.adguard', 'on', undefined, {
+          installed_version: 'v1',
+          latest_version: 'v2',
+        }),
+      ];
+      const el = await mount();
+      expect($(el, '.version.has-update')!.textContent).to.contain('v2');
+    });
+
+    it('only shows the configured stats', async () => {
+      const el = await mount({ stats: ['average_processing_speed'] });
+      expect($$(el, '.tile')).to.have.length(1);
+    });
+
+    it('marks latency tiles above the threshold', async () => {
+      device.average_processing_speed = entity(
+        'sensor.speed',
+        '80',
+        'average_processing_speed',
+        { unit_of_measurement: 'ms' },
+      );
+      const el = await mount();
+      expect($(el, '.tile.warning')).to.not.equal(null);
+      expect($(el, '.health.warning')).to.not.equal(null);
+    });
+
+    it('lists health issues on click', async () => {
+      device.switches = [
+        entity('switch.filterung', 'off', 'filtering', {
+          friendly_name: 'Filterung',
+        }),
+      ];
+      const el = await mount();
+      expect($(el, '.issues')).to.equal(null);
+      ($(el, '.health') as HTMLElement).click();
+      await el.updateComplete;
+      expect($(el, '.issues li')!.textContent).to.contain('Filterung ist aus');
+    });
+
+    it('hides excluded sections', async () => {
+      const el = await mount({
+        exclude_sections: [
+          'header',
+          'health',
+          'statistics',
+          'switches',
+          'details',
+        ],
+      });
+      expect($$(el, '.header, .health, .tiles, .section')).to.have.length(0);
+    });
+
+    it('collapses details by default and toggles sections', async () => {
+      const el = await mount();
+      expect($(el, '.details-list')).to.equal(null);
+      expect($(el, '.chips')).to.not.equal(null);
+      ($(el, '.details .section-head') as HTMLElement).click();
+      ($(el, '.switches .section-head') as HTMLElement).click();
+      await el.updateComplete;
+      expect($(el, '.details-list')).to.not.equal(null);
+      expect($(el, '.chips')).to.equal(null);
+      expect($(el, '.switches .summary')!.textContent).to.equal('3/6');
+    });
+
+    it('renders active switches as chips', async () => {
+      const el = await mount();
+      expect($$(el, '.chip')).to.have.length(3);
+      expect($$(el, '.chip.on')).to.have.length(3);
     });
   });
 
-  it('should return editor element when getConfigElement is called', () => {
-    const editorElement = AdGuardCard.getConfigElement();
+  describe('sparklines', () => {
+    it('fetches once for the default sparkline stats and draws them', async () => {
+      const el = await mount();
+      await new Promise((r) => setTimeout(r, 0));
+      await el.updateComplete;
+      expect(callWS.calledOnce).to.equal(true);
+      expect(callWS.firstCall.args[0].statistic_ids).to.deep.equal([
+        'sensor.ratio',
+        'sensor.speed',
+      ]);
+      expect($$(el, 'svg.spark')).to.have.length(1);
+      expect($$(el, '.spark.empty')).to.have.length(1);
+      el.remove();
+    });
 
-    // Check that it returns an element with the expected tag name
-    expect(editorElement.tagName.toLowerCase()).to.equal(
-      'adguard-compact-card-editor',
-    );
-  });
-
-  describe('styles', () => {
-    it('should return expected styles', () => {
-      const actual = AdGuardCard.styles;
-      expect(actual).to.deep.equal(styles);
+    it('does not fetch without sparkline stats', async () => {
+      const el = await mount({ sparklines: [] });
+      expect(callWS.called).to.equal(false);
+      expect($$(el, '.spark')).to.have.length(0);
+      el.remove();
     });
   });
 
-  describe('rendering', () => {
-    it('should render a loading message when not ready', async () => {
-      const card = new AdGuardCard();
+  describe('switch actions', () => {
+    let clock: SinonFakeTimers;
+    afterEach(() => clock?.restore());
 
-      card.setConfig(undefined as any as Config);
+    const act = (el: AdGuardCard, entityId: string, action = 'tap') =>
+      (
+        el as unknown as {
+          _switchAction: (e: unknown, a: string) => void;
+        }
+      )._switchAction(
+        [device.protection!, ...device.switches].find(
+          (s) => s.entity_id === entityId,
+        ),
+        action,
+      );
 
-      const el = await fixture(card.render() as TemplateResult);
+    it('toggles a normal switch on tap', async () => {
+      const el = await mount();
+      act(el, 'switch.filterung');
+      expect((hass.callService as SinonStub).firstCall.args).to.deep.equal([
+        'switch',
+        'toggle',
+        { entity_id: 'switch.filterung' },
+      ]);
+    });
 
-      expect(el.querySelector('.no-devices')).to.exist;
-      expect(el.textContent).to.include('Loading...');
+    it('needs a second tap within 5 s to turn protection off', async () => {
+      const el = await mount();
+      clock = useFakeTimers({
+        now: Date.now(),
+        toFake: ['setTimeout', 'clearTimeout'],
+      });
+      act(el, 'switch.schutz');
+      await el.updateComplete;
+      expect((hass.callService as SinonStub).called).to.equal(false);
+      expect($(el, '.chip.confirming')!.textContent).to.contain('nochmal');
+
+      act(el, 'switch.schutz');
+      expect((hass.callService as SinonStub).calledOnce).to.equal(true);
+    });
+
+    it('confirmation expires after 5 s', async () => {
+      const el = await mount();
+      clock = useFakeTimers({
+        now: Date.now(),
+        toFake: ['setTimeout', 'clearTimeout'],
+      });
+      act(el, 'switch.schutz');
+      clock.tick(CONFIRM_MS + 1);
+      act(el, 'switch.schutz');
+      expect((hass.callService as SinonStub).called).to.equal(false);
+    });
+
+    it('turning protection on needs no confirmation', async () => {
+      device.protection = entity('switch.schutz', 'off', 'protection');
+      const el = await mount();
+      act(el, 'switch.schutz');
+      expect((hass.callService as SinonStub).calledOnce).to.equal(true);
+    });
+
+    it('hold opens more-info', async () => {
+      const el = await mount();
+      const events: CustomEvent[] = [];
+      el.addEventListener('hass-more-info', (e) =>
+        events.push(e as CustomEvent),
+      );
+      act(el, 'switch.filterung', 'hold');
+      expect(events[0]!.detail).to.deep.equal({ entityId: 'switch.filterung' });
+      expect((hass.callService as SinonStub).called).to.equal(false);
     });
   });
 });

@@ -2,7 +2,7 @@
 
 Compact Home Assistant Lovelace card to monitor and control **AdGuard Home** (core integration).
 
-> **Status:** early development (v0.1.0 scaffold). The current build still renders the original adguard-card layout; the compact layout from [`docs/design.md`](docs/design.md) is in progress.
+> **Status:** early development (v0.1.0). Not released yet.
 
 ## Goals
 
@@ -24,14 +24,37 @@ Compact Home Assistant Lovelace card to monitor and control **AdGuard Home** (co
 
 Copy `adguard-compact-card.js` from the latest release to `/config/www/` and add it as a dashboard resource (JavaScript module).
 
-## Configuration (current scaffold)
+## Configuration
+
+Minimal:
 
 ```yaml
 type: custom:adguard-compact-card
 device_id: <your AdGuard Home device id>
 ```
 
-The full v1 schema is documented in [`docs/design.md`](docs/design.md).
+| Option                              | Default                                        | Description                                                                                                           |
+| ----------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `device_id`                         | –                                              | AdGuard Home device (required). A list is accepted; stats and health use the first device.                            |
+| `title` / `icon`                    | `AdGuard` / `mdi:shield-check`                 | Header                                                                                                                |
+| `stats`                             | all four                                       | `dns_queries`, `dns_queries_blocked`, `dns_queries_blocked_ratio`, `average_processing_speed` – order = display order |
+| `sparklines`                        | ratio, speed                                   | Tiles with a 24h sparkline (recorder statistics, 5-min mean, one request every 5 minutes)                             |
+| `switches`                          | `active`                                       | `active` (on + required), `all`, `list`                                                                               |
+| `switch_list`                       | –                                              | Switches for `list` mode: `protection`, `filtering`, `query_log`, `safe_browsing`, `parental`, `safe_search`, `dhcp`  |
+| `expected_on`                       | `[protection, filtering]`                      | Required switches; off → warning (protection → critical)                                                              |
+| `thresholds`                        | `latency_warning: 50`, `latency_critical: 200` | Plus optional `ratio_min` / `ratio_max` (%)                                                                           |
+| `exclude_sections`                  | –                                              | `header`, `health`, `statistics`, `switches`, `details`                                                               |
+| `collapsed_sections`                | `[details]`                                    | `switches`, `details`                                                                                                 |
+| `exclude_entities` / `entity_order` | –                                              | Same as adguard-card                                                                                                  |
+| `stat_actions`                      | tap → more-info                                | `tap_action` / `hold_action` / `double_tap_action` for the tiles                                                      |
+
+Switch chips: tap toggles, turning **protection** off needs a second tap within 5 s; hold opens more-info.
+
+> `dns_queries` and `dns_queries_blocked` are totals over AdGuard's statistics interval (rolling), so their sparkline shows a slowly moving sum, not a rate. That's why they have no sparkline by default.
+
+### Languages
+
+English, German. Spanish and Hebrew (incl. RTL) are planned.
 
 ## Development
 
