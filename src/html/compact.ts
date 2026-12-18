@@ -14,6 +14,7 @@ import { localize } from '@localize/localize';
 import {
   type CollapsibleSections,
   type Config,
+  DEFAULT_PAUSE_DURATIONS,
   DEFAULT_SPARKLINES,
   DEFAULT_STATS,
   DEFAULT_THRESHOLDS,
@@ -47,11 +48,16 @@ export interface RenderContext {
   sparkFrom: number;
   collapsed: Set<CollapsibleSections>;
   healthOpen: boolean;
-  /** Entity currently waiting for the turn-off confirmation */
-  confirmEntity?: string;
+  /** Control waiting for its confirmation tap (entity id or `pause:<min>`) */
+  armed?: string;
+  /** Control that just fired (shows "sent" briefly) */
+  sent?: string;
+  /** `adguard.pause_protection` is available */
+  canPause: boolean;
   onToggleSection: (section: CollapsibleSections) => void;
   onToggleHealth: () => void;
   onSwitchAction: (entity: EntityInformation, action: string) => void;
+  onPause: (minutes: number) => void;
 }
 
 const STAT_ICONS: Record<StatKey, string> = {
@@ -134,6 +140,8 @@ const healthBar = (ctx: RenderContext): TemplateResult | typeof nothing => {
   if (!show(ctx.config, 'health')) return nothing;
   const { hass, health } = ctx;
   const hasIssues = health.issues.length > 0;
+  // nothing to report → no bar
+  if (!hasIssues) return nothing;
 
   return html`
     <div
@@ -271,6 +279,11 @@ const tiles = (ctx: RenderContext): TemplateResult | typeof nothing => {
 
 /* --------------------------------------------------------------- sections */
 
+const SECTION_ICONS: Record<CollapsibleSections, string> = {
+  switches: 'mdi:toggle-switch-outline',
+  details: 'mdi:information-outline',
+};
+
 const section = (
   ctx: RenderContext,
   name: CollapsibleSections,
@@ -281,26 +294,77 @@ const section = (
   const collapsed = ctx.collapsed.has(name);
   return html`
     <div class="section ${name}">
-      <div class="section-head" @click=${() => ctx.onToggleSection(name)}>
-        <ha-icon
-          class="caret"
-          icon="mdi:chevron-${collapsed ? 'right' : 'down'}"
-        ></ha-icon>
-        <span class="section-title">${title}</span>
-        ${collapsed ? html`<span class="summary">${summary}</span>` : nothing}
+      <div
+        class="section-head"
+        role="button"
+        aria-expanded=${collapsed ? 'false' : 'true'}
+        @click=${() => ctx.onToggleSection(name)}
+      >
+        <span class="section-title">
+          <ha-icon icon=${SECTION_ICONS[name]}></ha-icon>${title}
+        </span>
+        <span class="section-side">
+          ${summary ? html`<span class="summary">${summary}</span>` : nothing}
+          <ha-icon
+            class="caret"
+            icon="mdi:chevron-${collapsed ? 'down' : 'up'}"
+          ></ha-icon>
+        </span>
       </div>
-      ${collapsed ? nothing : body}
+      ${collapsed ? nothing : html`<div class="section-body">${body}</div>`}
     </div>
   `;
 };
 
+/** Label of a control: confirm / sent / normal */
+const controlLabel = (ctx: RenderContext, key: string, normal: string) =>
+  ctx.armed === key
+    ? localize(ctx.hass, 'card.ui.confirm')
+    : ctx.sent === key
+      ? localize(ctx.hass, 'card.ui.sent')
+      : normal;
+
+const controlState = (ctx: RenderContext, key: string) =>
+  ctx.armed === key ? 'armed' : ctx.sent === key ? 'sent' : '';
+
+const pauseRow = (
+  ctx: RenderContext,
+  device: AdGuardDevice,
+): TemplateResult | typeof nothing => {
+  const durations = (ctx.config.pause_durations ?? DEFAULT_PAUSE_DURATIONS)
+    .map(Number)
+    .filter((m) => Number.isFinite(m) && m > 0);
+  if (!ctx.canPause || durations.length === 0) return nothing;
+  const protectionOn = device.protection?.state === 'on';
+
+  return html`<div class="chips pause-row">
+      ${durations.map((m) => {
+        const key = `pause:${m}`;
+        return html`<button
+          class="chip pause ${controlState(ctx, key)}"
+          ?disabled=${!protectionOn}
+          @click=${() => ctx.onPause(m)}
+        >
+          <ha-icon icon="mdi:timer-pause-outline"></ha-icon>
+          <span class="chip-label"
+            >${controlLabel(
+              ctx,
+              key,
+              localize(ctx.hass, 'card.ui.pause', { minutes: m }),
+            )}</span
+          >
+        </button>`;
+      })}
+    </div>
+    <div class="row-divider"></div>`;
+};
+
 const switchChip = (ctx: RenderContext, entity: EntityInformation) => {
   const on = entity.state === 'on';
-  const confirming = ctx.confirmEntity === entity.entity_id;
   const stateObj = ctx.hass.states[entity.entity_id];
   return html`
     <div
-      class="chip ${on ? 'on' : 'off'} ${confirming ? 'confirming' : ''}"
+      class="chip ${on ? 'on' : 'off'} ${controlState(ctx, entity.entity_id)}"
       role="switch"
       aria-checked=${on ? 'true' : 'false'}
       @action=${(ev: ActionHandlerEvent) =>
@@ -309,11 +373,11 @@ const switchChip = (ctx: RenderContext, entity: EntityInformation) => {
     >
       <ha-state-icon .hass=${ctx.hass} .stateObj=${stateObj}></ha-state-icon>
       <span class="chip-label"
-        >${
-          confirming
-            ? localize(ctx.hass, 'card.ui.confirm_off')
-            : entity.attributes.friendly_name
-        }</span
+        >${controlLabel(
+          ctx,
+          entity.entity_id,
+          entity.attributes.friendly_name ?? entity.entity_id,
+        )}</span
       >
     </div>
   `;
@@ -331,7 +395,8 @@ const switches = (ctx: RenderContext): TemplateResult | typeof nothing => {
     'switches',
     localize(ctx.hass, 'card.sections.switches'),
     `${onCount}/${allSwitches(device).length}`,
-    html`<div class="chips">${list.map((s) => switchChip(ctx, s))}</div>`,
+    html`${pauseRow(ctx, device)}
+      <div class="chips">${list.map((s) => switchChip(ctx, s))}</div>`,
   );
 };
 
@@ -356,6 +421,10 @@ const details = (ctx: RenderContext): TemplateResult | typeof nothing => {
             class="detail"
             @click=${() => moreInfo(ctx.element, e.entity_id)}
           >
+            <ha-state-icon
+              .hass=${ctx.hass}
+              .stateObj=${ctx.hass.states[e.entity_id]}
+            ></ha-state-icon>
             <span class="detail-name">${e.attributes.friendly_name}</span>
             <span class="detail-value">${value(ctx.hass, e)}${unit(e)}</span>
           </div>`,
@@ -368,7 +437,10 @@ const details = (ctx: RenderContext): TemplateResult | typeof nothing => {
  * Renders the compact card.
  */
 export const renderCompactCard = (ctx: RenderContext): TemplateResult => html`
-  <ha-card lang=${ctx.hass.language ?? 'en'}>
+  <ha-card
+    lang=${ctx.hass.language ?? 'en'}
+    class=${ctx.hass.themes?.darkMode ? 'dark' : ''}
+  >
     ${header(ctx)} ${healthBar(ctx)} ${tiles(ctx)} ${switches(ctx)}
     ${details(ctx)}
   </ha-card>

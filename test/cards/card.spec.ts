@@ -1,4 +1,4 @@
-import { AdGuardCard, CONFIRM_MS } from '@cards/card';
+import { AdGuardCard, CONFIRM_MS, pauseDuration } from '@cards/card';
 import * as getConfigDeviceModule from '@delegates/utils/get-config-device';
 import * as getSetupModule from '@delegates/utils/get-setup';
 import type { HomeAssistant } from '@homeassistant-extras/hass/types';
@@ -61,6 +61,8 @@ describe('AdGuardCard', () => {
     hass = {
       language: 'de',
       states: {},
+      services: { adguard: { pause_protection: {} } },
+      themes: { darkMode: true },
       callService: stub().resolves(),
       callWS,
     } as unknown as HomeAssistant;
@@ -72,6 +74,26 @@ describe('AdGuardCard', () => {
   afterEach(() => {
     setupStub.restore();
     fixtureCleanup();
+  });
+
+  describe('pauseDuration', () => {
+    it('splits minutes into hours / minutes / seconds', () => {
+      expect(pauseDuration(5)).to.deep.equal({
+        hours: 0,
+        minutes: 5,
+        seconds: 0,
+      });
+      expect(pauseDuration(1440)).to.deep.equal({
+        hours: 24,
+        minutes: 0,
+        seconds: 0,
+      });
+      expect(pauseDuration(0.5)).to.deep.equal({
+        hours: 0,
+        minutes: 0,
+        seconds: 30,
+      });
+    });
   });
 
   describe('config', () => {
@@ -110,12 +132,14 @@ describe('AdGuardCard', () => {
       expect($(el, '.title')!.textContent).to.equal('AdGuard');
       expect($(el, '.version')!.textContent).to.contain('v0.107.71');
       expect($(el, '.version.has-update')).to.equal(null);
-      expect($(el, '.health.ok')!.textContent).to.contain('Gesund');
+      // healthy → no status bar
+      expect($(el, '.health')).to.equal(null);
+      expect($(el, 'ha-card.dark')).to.not.equal(null);
       expect($$(el, '.tile')).to.have.length(4);
       expect($$(el, '.tile-label').map((e) => e.textContent)).to.deep.equal([
         'Abfragen',
         'Blockiert',
-        'Blockquote',
+        'Prozent',
         'Latenz',
       ]);
       expect($(el, '.footer')).to.equal(null);
@@ -185,6 +209,9 @@ describe('AdGuardCard', () => {
       expect($(el, '.details-list')).to.not.equal(null);
       expect($(el, '.chips')).to.equal(null);
       expect($(el, '.switches .summary')!.textContent).to.equal('3/6');
+      expect($(el, '.switches .section-title')!.textContent).to.contain(
+        'Steuerelemente',
+      );
     });
 
     it('colors tiles by default and allows overrides / plain style', async () => {
@@ -216,8 +243,39 @@ describe('AdGuardCard', () => {
 
     it('renders active switches as chips', async () => {
       const el = await mount();
-      expect($$(el, '.chip')).to.have.length(3);
+      expect($$(el, '.chip:not(.pause)')).to.have.length(3);
       expect($$(el, '.chip.on')).to.have.length(3);
+    });
+
+    it('shows pause buttons with a divider when the service exists', async () => {
+      const el = await mount();
+      expect(
+        $$(el, '.chip.pause .chip-label').map((e) => e.textContent!.trim()),
+      ).to.deep.equal(['5 Min Schutz aus', '15 Min Schutz aus']);
+      expect($(el, '.row-divider')).to.not.equal(null);
+    });
+
+    it('hides pause buttons without the service or with an empty list', async () => {
+      let el = await mount({ pause_durations: [] });
+      expect($$(el, '.chip.pause')).to.have.length(0);
+      expect($(el, '.row-divider')).to.equal(null);
+      fixtureCleanup();
+      (hass as unknown as { services: object }).services = {};
+      el = await mount();
+      expect($$(el, '.chip.pause')).to.have.length(0);
+    });
+
+    it('disables pause buttons while protection is off', async () => {
+      device.protection = entity('switch.schutz', 'off', 'protection');
+      const el = await mount();
+      expect(($(el, '.chip.pause') as HTMLButtonElement).disabled).to.equal(
+        true,
+      );
+    });
+
+    it('shows icons in detail rows', async () => {
+      const el = await mount({ collapsed_sections: [] });
+      expect($$(el, '.detail ha-state-icon')).to.have.length(2);
     });
   });
 
@@ -242,6 +300,34 @@ describe('AdGuardCard', () => {
       expect(callWS.called).to.equal(false);
       expect($$(el, '.spark')).to.have.length(0);
       el.remove();
+    });
+  });
+
+  describe('pause', () => {
+    let clock: SinonFakeTimers;
+    afterEach(() => clock?.restore());
+
+    it('needs a confirmation tap, then calls adguard.pause_protection', async () => {
+      const el = await mount({ pause_durations: [15] });
+      clock = useFakeTimers({
+        now: Date.now(),
+        toFake: ['setTimeout', 'clearTimeout'],
+      });
+      const btn = () => $(el, '.chip.pause') as HTMLButtonElement;
+      btn().click();
+      await el.updateComplete;
+      expect((hass.callService as SinonStub).called).to.equal(false);
+      expect(btn().classList.contains('armed')).to.equal(true);
+      expect(btn().textContent).to.contain('Bestätigen');
+
+      btn().click();
+      expect((hass.callService as SinonStub).firstCall.args).to.deep.equal([
+        'adguard',
+        'pause_protection',
+        { duration: { hours: 0, minutes: 15, seconds: 0 } },
+      ]);
+      await el.updateComplete;
+      expect(btn().classList.contains('sent')).to.equal(true);
     });
   });
 
@@ -280,10 +366,12 @@ describe('AdGuardCard', () => {
       act(el, 'switch.schutz');
       await el.updateComplete;
       expect((hass.callService as SinonStub).called).to.equal(false);
-      expect($(el, '.chip.confirming')!.textContent).to.contain('nochmal');
+      expect($(el, '.chip.armed')!.textContent).to.contain('Bestätigen');
 
       act(el, 'switch.schutz');
       expect((hass.callService as SinonStub).calledOnce).to.equal(true);
+      await el.updateComplete;
+      expect($(el, '.chip.sent')!.textContent).to.contain('Gesendet');
     });
 
     it('confirmation expires after 5 s', async () => {
@@ -303,6 +391,8 @@ describe('AdGuardCard', () => {
       const el = await mount();
       act(el, 'switch.schutz');
       expect((hass.callService as SinonStub).calledOnce).to.equal(true);
+      await el.updateComplete;
+      expect($(el, '.chip.sent')).to.equal(null);
     });
 
     it('hold opens more-info', async () => {

@@ -100,6 +100,7 @@ sparklines: # Default: ratio + speed
   - average_processing_speed
 tile_style: colored # colored | plain
 tile_colors: { dns_queries: blue } # HA-Farbname oder CSS-Farbe
+pause_durations: [5, 15] # Minuten, [] = aus; adguard.pause_protection
 switches: active # active | all | list
 switch_list: [protection, filtering] # nur bei switches: list
 expected_on: [protection, filtering] # Default

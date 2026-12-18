@@ -22,6 +22,7 @@ describe('editor', () => {
       'sparklines',
       'switches',
       'expected_on',
+      'pause_durations',
       'thresholds',
       'latency_warning',
       'exclude_sections',
@@ -76,6 +77,14 @@ describe('editor', () => {
       switch_list: ['dhcp'],
     } as unknown as Config);
     expect(out).to.deep.equal({ device_id: 'abc', switches: 'active' });
+  });
+
+  it('cleanConfig turns pause durations into numbers', () => {
+    const out = cleanConfig({
+      device_id: 'a',
+      pause_durations: ['5', '15', 'x'] as unknown as number[],
+    });
+    expect(out.pause_durations).to.deep.equal([5, 15]);
   });
 
   it('cleanConfig keeps meaningful values', () => {

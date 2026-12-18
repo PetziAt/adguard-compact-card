@@ -17,7 +17,19 @@ export const styles = css`
     --acc-radius: var(--ha-card-border-radius, 12px);
   }
 
+  /* tile background like the HA Server Health card, day / night */
   ha-card {
+    --acc-tile-bg: #f5f5f5;
+    --acc-colored-mix: 82%;
+  }
+  ha-card.dark {
+    --acc-tile-bg: #252525;
+    /* darker colored tiles at night */
+    --acc-colored-mix: 55%;
+  }
+
+  ha-card {
+    color: var(--primary-text-color);
     container-type: inline-size;
     padding: 10px 12px 12px;
     display: flex;
@@ -135,11 +147,18 @@ export const styles = css`
     flex-direction: column;
     gap: 2px;
     padding: 6px 8px;
-    border-radius: 8px;
-    background: var(--secondary-background-color, rgba(127, 127, 127, 0.1));
+    border: 1px solid var(--divider-color);
+    border-radius: 12px;
+    background: var(--acc-tile-bg);
     cursor: pointer;
     min-width: 0;
     --acc-color: var(--primary-color);
+  }
+  .tile.warning {
+    border-color: var(--acc-warning);
+  }
+  .tile.critical {
+    border-color: var(--acc-critical);
   }
   .tile.warning {
     --acc-color: var(--acc-warning);
@@ -154,7 +173,12 @@ export const styles = css`
   /* colored tiles (original adguard-card look) */
   .tile.colored {
     --acc-color: #fff;
-    background: color-mix(in srgb, var(--tile-color) 72%, #000);
+    border-color: transparent;
+    background: color-mix(
+      in srgb,
+      var(--tile-color) var(--acc-colored-mix),
+      #000
+    );
     color: #fff;
   }
   .tile.colored .tile-head {
@@ -226,53 +250,83 @@ export const styles = css`
     opacity: 0.12;
   }
 
-  /* sections */
+  /* sections, styled after the HA Server Health card */
+  .section {
+    border-top: 1px solid var(--divider-color);
+  }
   .section-head {
     display: flex;
     align-items: center;
-    gap: 4px;
+    justify-content: space-between;
+    padding: 9px 2px 7px;
     cursor: pointer;
-    font-size: 0.85em;
-    color: var(--secondary-text-color);
     user-select: none;
   }
-  .section-title {
-    font-weight: 500;
+  .section-title,
+  .section-side {
+    display: flex;
+    align-items: center;
+    gap: 7px;
   }
-  .summary {
-    margin-inline-start: auto;
+  .section-title {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--primary-text-color);
+  }
+  .section-title ha-icon {
+    --mdc-icon-size: 19px;
+    color: var(--primary-color);
+  }
+  .section-side {
+    color: var(--secondary-text-color);
+    font-size: 12px;
+  }
+  .section-body {
+    padding: 0 0 8px;
   }
 
-  /* switch chips */
   /* section bodies are indented like a sub menu */
   .chips,
-  .details-list {
-    margin: 6px var(--acc-indent, 16px) 0;
+  .details-list,
+  .row-divider {
+    margin-inline: var(--acc-indent, 16px);
   }
   .chips {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
     gap: var(--acc-gap);
   }
+  .row-divider {
+    height: 1px;
+    margin-block: var(--acc-gap);
+    background: var(--divider-color);
+  }
+
+  /* controls: tile look, left aligned like HA tiles */
   .chip {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
+    justify-content: flex-start;
+    gap: 8px;
     min-width: 0;
     min-height: 32px;
-    padding: 4px 8px;
-    border-radius: 8px;
+    padding: 4px 10px;
+    box-sizing: border-box;
+    border: 1px solid var(--divider-color);
+    border-radius: 10px;
+    background: var(--acc-tile-bg);
+    color: var(--primary-text-color);
+    font: inherit;
     font-size: 0.8em;
+    text-align: start;
     cursor: pointer;
-    background: var(--secondary-background-color, rgba(127, 127, 127, 0.1));
-    color: var(--secondary-text-color);
-    transition: background 0.2s;
+    transition:
+      background 0.2s,
+      border-color 0.2s;
   }
   /* long labels hyphenate onto a second line instead of being cut */
   .chip-label {
     overflow: hidden;
-    text-align: center;
     line-height: 1.15;
     hyphens: auto;
     overflow-wrap: anywhere;
@@ -280,20 +334,41 @@ export const styles = css`
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
   }
-  .chip.on {
-    background: color-mix(in srgb, var(--acc-on) 18%, transparent);
-    color: var(--primary-text-color);
-  }
   .chip.on ha-state-icon {
     color: var(--acc-on);
+  }
+  .chip.off {
+    color: var(--secondary-text-color);
   }
   .chip.off ha-state-icon {
     color: var(--acc-critical);
   }
-  .chip.confirming {
-    background: color-mix(in srgb, var(--acc-critical) 22%, transparent);
+  .chip.pause ha-icon {
+    color: var(--acc-warning);
+  }
+  .chip[disabled] {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  /* two-step confirmation, like the slzb-card restart button */
+  .chip.armed {
+    background: color-mix(in srgb, var(--acc-critical) 18%, var(--acc-tile-bg));
+    border-color: var(--acc-critical);
     color: var(--acc-critical);
     font-weight: 500;
+  }
+  .chip.armed ha-icon,
+  .chip.armed ha-state-icon {
+    color: var(--acc-critical);
+  }
+  .chip.sent {
+    background: color-mix(in srgb, var(--acc-ok) 18%, var(--acc-tile-bg));
+    border-color: var(--acc-ok);
+    color: var(--acc-ok);
+  }
+  .chip.sent ha-icon,
+  .chip.sent ha-state-icon {
+    color: var(--acc-ok);
   }
 
   /* details */
@@ -304,8 +379,8 @@ export const styles = css`
   }
   .detail {
     display: flex;
-    justify-content: space-between;
-    gap: 12px;
+    align-items: center;
+    gap: 10px;
     padding: 4px 2px;
     cursor: pointer;
     min-width: 0;
@@ -314,7 +389,11 @@ export const styles = css`
   .detail:last-child {
     border-bottom: none;
   }
+  .detail ha-state-icon {
+    color: var(--secondary-text-color);
+  }
   .detail-name {
+    flex: 1;
     color: var(--secondary-text-color);
     overflow: hidden;
     text-overflow: ellipsis;

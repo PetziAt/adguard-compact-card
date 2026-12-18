@@ -71,6 +71,9 @@ export interface Config {
   /** Switches to show when `switches: list`, in order */
   switch_list?: SwitchKey[];
 
+  /** Pause buttons in minutes (default 5, 15). Empty list hides them. Needs `adguard.pause_protection`. */
+  pause_durations?: number[];
+
   /** Switches that must be on; off → health warning/critical (default: protection, filtering) */
   expected_on?: SwitchKey[];
 
@@ -156,6 +159,8 @@ export const HA_COLOR_NAMES = [
 /** Resolves a configured color to CSS */
 export const resolveColor = (color: string): string =>
   HA_COLOR_NAMES.includes(color) ? `var(--${color}-color)` : color;
+
+export const DEFAULT_PAUSE_DURATIONS = [5, 15];
 
 export const DEFAULT_EXPECTED_ON: SwitchKey[] = ['protection', 'filtering'];
 

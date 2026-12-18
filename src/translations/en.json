@@ -3,11 +3,11 @@
     "stats": {
       "dns_queries": "Queries",
       "dns_queries_blocked": "Blocked",
-      "dns_queries_blocked_ratio": "Block ratio",
+      "dns_queries_blocked_ratio": "Percent",
       "average_processing_speed": "Latency"
     },
     "sections": {
-      "switches": "Protection",
+      "switches": "Controls",
       "details": "Details"
     },
     "health": {
@@ -22,10 +22,12 @@
       "ratio_high": "{name} {value} % > {limit} %"
     },
     "ui": {
-      "confirm_off": "Tap again to turn off",
       "update_available": "Update available",
       "no_setup": "No AdGuard Home device found",
-      "loading": "Loading…"
+      "loading": "Loading…",
+      "confirm": "Confirm",
+      "sent": "Sent",
+      "pause": "Pause {minutes} min"
     }
   },
   "editor": {
@@ -46,6 +48,7 @@
     "switch_mode_all": "All",
     "switch_mode_list": "Selected",
     "switch_list": "Selected switches",
+    "pause_durations": "Pause buttons (minutes, empty = hidden)",
     "expected_on": "Required switches (off → warning)",
     "health": "Health",
     "latency_warning": "Latency warning (ms)",

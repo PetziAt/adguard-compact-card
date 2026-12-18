@@ -3,11 +3,11 @@
     "stats": {
       "dns_queries": "Abfragen",
       "dns_queries_blocked": "Blockiert",
-      "dns_queries_blocked_ratio": "Blockquote",
+      "dns_queries_blocked_ratio": "Prozent",
       "average_processing_speed": "Latenz"
     },
     "sections": {
-      "switches": "Schutz",
+      "switches": "Steuerelemente",
       "details": "Details"
     },
     "health": {
@@ -22,10 +22,12 @@
       "ratio_high": "{name} {value} % > {limit} %"
     },
     "ui": {
-      "confirm_off": "Zum Ausschalten nochmal tippen",
       "update_available": "Update verfügbar",
       "no_setup": "Kein AdGuard-Home-Gerät gefunden",
-      "loading": "Lädt…"
+      "loading": "Lädt…",
+      "confirm": "Bestätigen",
+      "sent": "Gesendet",
+      "pause": "{minutes} Min Schutz aus"
     }
   },
   "editor": {
@@ -46,6 +48,7 @@
     "switch_mode_all": "Alle",
     "switch_mode_list": "Auswahl",
     "switch_list": "Ausgewählte Schalter",
+    "pause_durations": "Pause-Schalter (Minuten, leer = ausgeblendet)",
     "expected_on": "Pflicht-Schalter (aus → Warnung)",
     "health": "Zustand",
     "latency_warning": "Latenz Warnung (ms)",

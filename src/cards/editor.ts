@@ -166,6 +166,18 @@ export const getSchema = (
             ]
           : []),
         {
+          name: 'pause_durations',
+          label: 'editor.pause_durations',
+          selector: {
+            select: {
+              multiple: true,
+              custom_value: true,
+              reorder: true,
+              options: ['1', '5', '10', '15', '30', '60'],
+            },
+          },
+        },
+        {
           name: 'expected_on',
           label: 'editor.expected_on',
           selector: multiSelect(switchOpts),
@@ -270,6 +282,12 @@ export const cleanConfig = (input: Config): Config => {
   }
   if (config.switches !== 'list') {
     delete config.switch_list;
+  }
+  // the select returns strings; keep minutes numeric
+  if (config.pause_durations) {
+    config.pause_durations = config.pause_durations
+      .map(Number)
+      .filter((m) => Number.isFinite(m) && m > 0);
   }
 
   for (const key of [

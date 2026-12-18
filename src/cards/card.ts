@@ -24,8 +24,28 @@ import { type CSSResult, html, LitElement } from 'lit';
 import { state } from 'lit/decorators.js';
 import { styles } from '../styles';
 
-/** Time window for the turn-off confirmation of protection */
+/** Time window for the confirmation tap */
 export const CONFIRM_MS = 5000;
+
+/** How long "sent" is shown after a confirmed action */
+export const SENT_MS = 2500;
+
+/** Duration object for `adguard.pause_protection`, e.g. `{ hours: 24, minutes: 0, seconds: 0 }` */
+export interface PauseDuration {
+  hours: number;
+  minutes: number;
+  seconds: number;
+}
+
+/** Splits minutes into the duration object `adguard.pause_protection` takes */
+export const pauseDuration = (minutes: number): PauseDuration => {
+  const total = Math.round(minutes * 60);
+  return {
+    hours: Math.floor(total / 3600),
+    minutes: Math.floor((total % 3600) / 60),
+    seconds: total % 60,
+  };
+};
 
 /**
  * AdGuard compact card
@@ -51,11 +71,15 @@ export class AdGuardCard extends LitElement {
   private _healthOpen = false;
 
   @state()
-  private _confirmEntity?: string;
+  private _armed?: string;
+
+  @state()
+  private _sent?: string;
 
   private _hass!: HomeAssistant;
   private _refreshTimer?: ReturnType<typeof setTimeout>;
   private _confirmTimer?: ReturnType<typeof setTimeout>;
+  private _sentTimer?: ReturnType<typeof setTimeout>;
   private _sparkIds = '';
   private readonly _onVisibility = () => {
     if (!document.hidden && Date.now() - this._sparkTo > 5 * 60 * 1000) {
@@ -108,6 +132,7 @@ export class AdGuardCard extends LitElement {
     document.removeEventListener('visibilitychange', this._onVisibility);
     clearTimeout(this._refreshTimer);
     clearTimeout(this._confirmTimer);
+    clearTimeout(this._sentTimer);
     this._refreshTimer = undefined;
   }
 
@@ -173,8 +198,32 @@ export class AdGuardCard extends LitElement {
   }
 
   /**
-   * Tap toggles; turning protection off needs a second tap within 5 s.
-   * Hold opens more-info.
+   * Two-step control (like the slzb-card restart): the first tap arms it
+   * (red, "Confirm"), a second tap within 5 s runs it and shows "Sent".
+   * @returns true when the action should run now
+   */
+  private _confirm(key: string): boolean {
+    if (this._armed !== key) {
+      this._armed = key;
+      clearTimeout(this._confirmTimer);
+      this._confirmTimer = setTimeout(() => {
+        this._armed = undefined;
+      }, CONFIRM_MS);
+      return false;
+    }
+    clearTimeout(this._confirmTimer);
+    this._armed = undefined;
+    this._sent = key;
+    clearTimeout(this._sentTimer);
+    this._sentTimer = setTimeout(() => {
+      this._sent = undefined;
+    }, SENT_MS);
+    return true;
+  }
+
+  /**
+   * Tap toggles; turning protection off needs the confirmation tap.
+   * Hold / double tap opens more-info.
    */
   private _switchAction(entity: EntityInformation, action: string) {
     if (action === 'hold' || action === 'double_tap') {
@@ -184,19 +233,22 @@ export class AdGuardCard extends LitElement {
 
     const needsConfirm =
       entity.translation_key === 'protection' && entity.state === 'on';
-    if (needsConfirm && this._confirmEntity !== entity.entity_id) {
-      this._confirmEntity = entity.entity_id;
-      clearTimeout(this._confirmTimer);
-      this._confirmTimer = setTimeout(() => {
-        this._confirmEntity = undefined;
-      }, CONFIRM_MS);
-      return;
-    }
+    if (needsConfirm && !this._confirm(entity.entity_id)) return;
 
-    clearTimeout(this._confirmTimer);
-    this._confirmEntity = undefined;
+    if (!needsConfirm) {
+      clearTimeout(this._confirmTimer);
+      this._armed = undefined;
+    }
     void this._hass.callService('switch', 'toggle', {
       entity_id: entity.entity_id,
+    });
+  }
+
+  /** Pauses protection via the core service, after confirmation */
+  private _pause(minutes: number) {
+    if (!this._confirm(`pause:${minutes}`)) return;
+    void this._hass.callService('adguard', 'pause_protection', {
+      duration: pauseDuration(minutes),
     });
   }
 
@@ -227,12 +279,20 @@ export class AdGuardCard extends LitElement {
       sparkFrom: this._sparkTo - SPARK_WINDOW_MS,
       collapsed: this._collapsed,
       healthOpen: this._healthOpen,
-      confirmEntity: this._confirmEntity,
+      armed: this._armed,
+      sent: this._sent,
+      // `services` is part of HA's hass object, not of the slim local type
+      canPause: !!(
+        this._hass as HomeAssistant & {
+          services?: Record<string, Record<string, unknown>>;
+        }
+      ).services?.adguard?.pause_protection,
       onToggleSection: (s) => this._toggleSection(s),
       onToggleHealth: () => {
         this._healthOpen = !this._healthOpen;
       },
       onSwitchAction: (e, a) => this._switchAction(e, a),
+      onPause: (m) => this._pause(m),
     });
   }
 }
