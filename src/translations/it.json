@@ -1,0 +1,62 @@
+{
+  "card": {
+    "stats": {
+      "total_queries": "Richieste DNS",
+      "safe_searches": "{number} safe searches",
+      "queries_blocked": "Bloccate dai filtri",
+      "list_blocked_queries": "Elenco richieste bloccate",
+      "percentage_blocked": "Percentuale bloccate",
+      "list_all_queries": "Elenca tutte le richieste",
+      "average_processing_speed": "Velocità di Elaborazione",
+      "processing_speed_info": "Tempo di elaborazione"
+    },
+    "sections": {
+      "switches": "Opzioni"
+    },
+    "units": {
+      "seconds": "secondi",
+      "second": "secondo",
+      "minutes": "minuti",
+      "minute": "minuto",
+      "hours": "ore",
+      "hour": "ora"
+    },
+    "ui": {
+      "partial": "Parziale"
+    }
+  },
+  "editor": {
+    "space_around": "Spazi prima e dopo",
+    "space_between": "Spazi in mezzo",
+    "header": "Intestazione",
+    "footer": "Piè di pagina",
+    "statistics": "Statistiche",
+    "sensors": "Sensori",
+    "switches": "Opzioni",
+    "tap_action": "Azione con Tap",
+    "hold_action": "Azione con Hold",
+    "double_tap_action": "Azione con Doppio Tap",
+    "content": "Contenunto",
+    "card_title": "Titolo della Card",
+    "card_icon": "Icona della Card",
+    "layout": "Layout",
+    "sections_to_exclude": "Sezioni da escludere",
+    "sections_collapsed_by_default": "Sezioni nascoste di default",
+    "style_for_switches": "Stile degli switch",
+    "entities_to_exclude": "Entità da escludere",
+    "styles": {
+      "label": "Stili",
+      "css_styles": "I Tuoi Stili CSS",
+      "card_styles": "Stili Card",
+      "section_styles": "Stili Sezione"
+    },
+    "switch_spacing": "Spaziatura Switch",
+    "interactions": "Interazioni",
+    "badge": "Badge",
+    "status": "Stato",
+    "information": "Informazioni",
+    "adguard_device": "Dispositivo AdGuard",
+    "entity_display_order": "Ordine delle Entità (cliccare in ordine)",
+    "flex_default": "Flex (default)"
+  }
+}

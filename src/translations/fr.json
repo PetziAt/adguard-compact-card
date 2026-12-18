@@ -1,0 +1,62 @@
+{
+  "card": {
+    "stats": {
+      "total_queries": "Requêtes DNS",
+      "safe_searches": "{number} safe searches",
+      "queries_blocked": "Bloquées par les filtres",
+      "list_blocked_queries": "Liste des requêtes bloquées",
+      "percentage_blocked": "Pourcentage bloqué",
+      "list_all_queries": "Liste de toutes les requêtes",
+      "average_processing_speed": "Vitesse de Traitement",
+      "processing_speed_info": "Temps de traitement"
+    },
+    "sections": {
+      "switches": "Interrupteurs"
+    },
+    "units": {
+      "seconds": "secondes",
+      "second": "seconde",
+      "minutes": "minutes",
+      "minute": "minute",
+      "hours": "heures",
+      "hour": "heure"
+    },
+    "ui": {
+      "partial": "Partiel"
+    }
+  },
+  "editor": {
+    "space_around": "Espace autour",
+    "space_between": "Espace entre",
+    "header": "En-tête",
+    "footer": "Pied de page",
+    "statistics": "Statistiques",
+    "sensors": "Capteurs",
+    "switches": "Interrupteurs",
+    "tap_action": "Action sur un appui court",
+    "hold_action": "Action sur un appui long",
+    "double_tap_action": "Action sur un double appui",
+    "content": "Contenu",
+    "card_title": "Titre de la carte",
+    "card_icon": "Icône de la carte",
+    "layout": "Disposition",
+    "sections_to_exclude": "Sections à exclure",
+    "sections_collapsed_by_default": "Sections repliées par défaut",
+    "style_for_switches": "Style des interrupteurs",
+    "entities_to_exclude": "Entités à exclure",
+    "styles": {
+      "label": "Styles",
+      "css_styles": "Vos Styles CSS",
+      "card_styles": "Styles de Carte",
+      "section_styles": "Styles de Section"
+    },
+    "switch_spacing": "Espacement des interrupteurs",
+    "interactions": "Interactions",
+    "badge": "Badge",
+    "status": "Statut",
+    "information": "Informations",
+    "adguard_device": "Appareil AdGuard",
+    "entity_display_order": "Ordre d'affichage des entités (cliquer dans l'ordre)",
+    "flex_default": "Flexible (par défaut)"
+  }
+}

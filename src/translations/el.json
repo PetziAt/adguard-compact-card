@@ -1,0 +1,62 @@
+{
+  "card": {
+    "stats": {
+      "total_queries": "DNS ερωτήματα",
+      "safe_searches": "{number} safe searches",
+      "queries_blocked": "Αποκλεισμένα από φίλτρα",
+      "list_blocked_queries": "Λίστα αποκλεισμένων ερωτημάτων",
+      "percentage_blocked": "Ποσοστό που αποκλείστηκε",
+      "list_all_queries": "Λίστα όλων των ερωτημάτων",
+      "average_processing_speed": "Ταχύτητα Επεξεργασίας",
+      "processing_speed_info": "Χρόνος επεξεργασίας"
+    },
+    "sections": {
+      "switches": "Διακόπτες"
+    },
+    "units": {
+      "seconds": "δευτερόλεπτα",
+      "second": "δευτερόλεπτο",
+      "minutes": "λεπτά",
+      "minute": "λεπτό",
+      "hours": "ώρες",
+      "hour": "ώρα"
+    },
+    "ui": {
+      "partial": "Μερικό"
+    }
+  },
+  "editor": {
+    "space_around": "Χώρος Γύρω",
+    "space_between": "Χώρος Ανάμεσα",
+    "header": "Κεφαλίδα",
+    "footer": "Υποσέλιδο",
+    "statistics": "Στατιστικά",
+    "sensors": "Αισθητήρες",
+    "switches": "Διακόπτες",
+    "tap_action": "Ενέργεια Αφής",
+    "hold_action": "Ενέργεια Κράτησης",
+    "double_tap_action": "Ενέργεια Διπλής Αφής",
+    "content": "Περιεχόμενο",
+    "card_title": "Τίτλος Κάρτας",
+    "card_icon": "Εικονίδιο Κάρτας",
+    "layout": "Διάταξη",
+    "sections_to_exclude": "Ενότητες προς εξαίρεση",
+    "sections_collapsed_by_default": "Ενότητες που συμπτύσσονται από προεπιλογή",
+    "style_for_switches": "Στυλ για διακόπτες",
+    "entities_to_exclude": "Οντότητες προς εξαίρεση",
+    "styles": {
+      "label": "Στυλ",
+      "css_styles": "Τα CSS Στυλ σας",
+      "card_styles": "Στυλ Κάρτας",
+      "section_styles": "Στυλ Ενότητας"
+    },
+    "switch_spacing": "Διάστημα Διακοπτών",
+    "interactions": "Αλληλεπιδράσεις",
+    "badge": "Σήμα",
+    "status": "Κατάσταση",
+    "information": "Πληροφορίες",
+    "adguard_device": "Συσκευή AdGuard",
+    "entity_display_order": "Σειρά εμφάνισης οντοτήτων (κάντε κλικ με σειρά)",
+    "flex_default": "Flex (προεπιλογή)"
+  }
+}

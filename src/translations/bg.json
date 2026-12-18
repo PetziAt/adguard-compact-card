@@ -1,0 +1,62 @@
+{
+  "card": {
+    "stats": {
+      "total_queries": "DNS заявки",
+      "safe_searches": "{number} safe searches",
+      "queries_blocked": "Блокирани от филтри",
+      "list_blocked_queries": "Списък с блокирани заявки",
+      "percentage_blocked": "Процент блокирани",
+      "list_all_queries": "Списък с всички заявки",
+      "average_processing_speed": "Скорост на Обработка",
+      "processing_speed_info": "Време за обработка"
+    },
+    "sections": {
+      "switches": "Ключове"
+    },
+    "units": {
+      "seconds": "секунди",
+      "second": "секунда",
+      "minutes": "минути",
+      "minute": "минута",
+      "hours": "часове",
+      "hour": "час"
+    },
+    "ui": {
+      "partial": "Частичен"
+    }
+  },
+  "editor": {
+    "space_around": "Пространство около",
+    "space_between": "Пространство между",
+    "header": "Горна част",
+    "footer": "Долна част",
+    "statistics": "Статистика",
+    "sensors": "Сензори",
+    "switches": "Ключове",
+    "tap_action": "Действие при натискане",
+    "hold_action": "Действие при задържане",
+    "double_tap_action": "Действие при двойно натискане",
+    "content": "Съдържание",
+    "card_title": "Заглавие на картата",
+    "card_icon": "Икона на картата",
+    "layout": "Подредба",
+    "sections_to_exclude": "Секции за изключване",
+    "sections_collapsed_by_default": "Свити секции по подразбиране",
+    "style_for_switches": "Стил на ключове",
+    "entities_to_exclude": "Обекти за изключване",
+    "styles": {
+      "label": "Стилове",
+      "css_styles": "Вашите CSS стилове",
+      "card_styles": "Стилове на картата",
+      "section_styles": "Стилове на секцията"
+    },
+    "switch_spacing": "Разстояние между ключовете",
+    "interactions": "Взаимодействия",
+    "badge": "Значка",
+    "status": "Статус",
+    "information": "Информация",
+    "adguard_device": "AdGuard устройство",
+    "entity_display_order": "Ред на показване на обектите (кликване в ред)",
+    "flex_default": "Flex (по подразбиране)"
+  }
+}
