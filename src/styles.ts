@@ -80,14 +80,13 @@ export const styles = css`
     --mdc-icon-size: 14px;
   }
 
-  /* device tabs (several AdGuard instances), like book tabs */
+  /* device tabs (several AdGuard instances): flat and square */
   .tabs {
     display: flex;
-    gap: 4px;
+    gap: 0;
     overflow-x: auto;
     scrollbar-width: none;
     border-bottom: 1px solid var(--divider-color);
-    margin-bottom: 2px;
   }
   .tab {
     display: inline-flex;
@@ -95,23 +94,25 @@ export const styles = css`
     gap: 6px;
     flex: 0 1 auto;
     min-width: 0;
-    padding: 6px 12px;
+    padding: 7px 14px 6px;
     margin-bottom: -1px;
-    border: 1px solid transparent;
-    border-bottom: none;
-    border-radius: 10px 10px 0 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
     background: transparent;
     color: var(--secondary-text-color);
     font: inherit;
     font-size: 0.85em;
     cursor: pointer;
   }
+  .tab:hover {
+    background: color-mix(in srgb, var(--primary-color) 6%, transparent);
+  }
   .tab.active {
-    border-color: var(--divider-color);
     background: var(--acc-tile-bg);
+    border-bottom-color: var(--primary-color);
     color: var(--primary-text-color);
     font-weight: 500;
-    box-shadow: inset 0 2px 0 var(--primary-color);
   }
   .tab-label {
     overflow: hidden;
