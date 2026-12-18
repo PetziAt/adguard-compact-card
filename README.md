@@ -63,7 +63,7 @@ Give `device_id` a list. A tab bar below the header switches between the devices
 
 ### Languages
 
-English, German. Spanish and Hebrew (incl. RTL) are planned.
+English, German. More languages are planned, see [`ROADMAP.md`](ROADMAP.md). Native speakers can help without Git: [`TRANSLATIONS.md`](TRANSLATIONS.md).
 
 ## Development
 

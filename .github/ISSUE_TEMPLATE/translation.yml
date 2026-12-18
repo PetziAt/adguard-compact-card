@@ -1,0 +1,46 @@
+name: Translation
+description: Correct or review a translation (no Git needed)
+title: '[Translation] '
+labels:
+  - translation
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping! Paste the corrected texts below – the maintainer takes care of the rest.
+        The current texts are in [`src/translations`](https://github.com/PetziAt/adguard-compact-card/tree/main/src/translations).
+
+  - type: input
+    id: language
+    attributes:
+      label: Language
+      description: Name and, if you know it, the code (e.g. "French (fr)", "Portuguese Brazil (pt-BR)")
+    validations:
+      required: true
+
+  - type: dropdown
+    id: native
+    attributes:
+      label: Are you a native speaker?
+      options:
+        - 'Yes'
+        - 'No, but fluent'
+    validations:
+      required: true
+
+  - type: textarea
+    id: corrections
+    attributes:
+      label: Corrections
+      description: Current text → your version. Keep placeholders like {minutes} or {name} as they are.
+      placeholder: |
+        "Pause 5 min" → "…"
+        card.sections.switches: "Contrôles" → "…"
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot (optional)
+      description: Helps when a text is too long for its tile or button.

@@ -1,17 +1,10 @@
 import type { HomeAssistant } from '@homeassistant-extras/hass/types';
 import { entityName, localize } from '@localize/localize';
 import { expect } from 'chai';
-import * as de from '../../src/translations/de.json';
-import * as en from '../../src/translations/en.json';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 
 const hass = (language: string) => ({ language }) as HomeAssistant;
-
-const keysOf = (obj: object, prefix = ''): string[] =>
-  Object.entries(obj)
-    .filter(([k]) => k !== 'default')
-    .flatMap(([k, v]) =>
-      typeof v === 'object' ? keysOf(v, `${prefix}${k}.`) : [`${prefix}${k}`],
-    );
 
 describe('localize', () => {
   it('translates to the user language', () => {
@@ -76,7 +69,54 @@ describe('localize', () => {
     });
   });
 
-  it('de has exactly the same keys as en', () => {
-    expect(keysOf(de).sort()).to.deep.equal(keysOf(en).sort());
+  describe('translation files', () => {
+    const dir = path.join(__dirname, '../../src/translations');
+    const flatten = (obj: object, prefix = ''): Record<string, string> =>
+      Object.entries(obj)
+        .filter(([k]) => k !== 'default')
+        .reduce<Record<string, string>>(
+          (acc, [k, v]) =>
+            typeof v === 'object'
+              ? { ...acc, ...flatten(v as object, `${prefix}${k}.`) }
+              : { ...acc, [`${prefix}${k}`]: String(v) },
+          {},
+        );
+    const placeholders = (text: string) =>
+      (text.match(/\{\w+\}/g) ?? []).sort().join(',');
+    const load = (file: string) =>
+      flatten(JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')));
+    const source = load('en.json');
+    const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json'));
+
+    it('finds the language files', () => {
+      expect(files).to.include.members(['en.json', 'de.json']);
+    });
+
+    for (const file of files.filter((f) => f !== 'en.json')) {
+      describe(file, () => {
+        const target = load(file);
+
+        it('has exactly the keys of en.json', () => {
+          expect(Object.keys(target).sort()).to.deep.equal(
+            Object.keys(source).sort(),
+          );
+        });
+
+        it('keeps every {placeholder}', () => {
+          const wrong = Object.keys(source).filter(
+            (k) =>
+              k in target &&
+              placeholders(target[k]!) !== placeholders(source[k]!),
+          );
+          expect(wrong, `placeholders differ in: ${wrong.join(', ')}`).to.be
+            .empty;
+        });
+
+        it('has no empty texts', () => {
+          const empty = Object.keys(target).filter((k) => !target[k]!.trim());
+          expect(empty, `empty: ${empty.join(', ')}`).to.be.empty;
+        });
+      });
+    }
   });
 });
