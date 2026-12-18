@@ -307,6 +307,10 @@ export const styles = css`
   .section {
     border-top: 1px solid var(--divider-color);
   }
+  /* only lines between sections, none above the first one */
+  .section:not(.section ~ .section) {
+    border-top: 0;
+  }
   .section-head {
     display: flex;
     align-items: center;
