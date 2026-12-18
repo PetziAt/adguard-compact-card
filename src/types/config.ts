@@ -24,7 +24,7 @@ export type SwitchMode = 'active' | 'all' | 'list';
 
 export type Sections =
   'header' | 'health' | 'statistics' | 'switches' | 'details';
-export type CollapsibleSections = 'switches' | 'details';
+export type CollapsibleSections = 'statistics' | 'switches' | 'details';
 
 export interface Thresholds {
   /** Average processing speed (ms) at which the health turns to warning */

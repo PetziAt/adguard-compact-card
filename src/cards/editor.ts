@@ -6,6 +6,7 @@ import { localize } from '@localize/localize';
 import {
   type Config,
   DEFAULT_STATS,
+  DEFAULT_THRESHOLDS,
   DEFAULT_TILE_COLORS,
   type SectionConfig,
   SWITCH_KEYS,
@@ -230,7 +231,11 @@ export const getSchema = (
           name: 'collapsed_sections',
           label: 'editor.sections_collapsed_by_default',
           selector: multiSelect(
-            options(hass, ['switches', 'details'], 'editor.section'),
+            options(
+              hass,
+              ['statistics', 'switches', 'details'],
+              'editor.section',
+            ),
           ),
         },
         {
@@ -274,6 +279,14 @@ export const cleanConfig = (input: Config): Config => {
   if (isEmpty(config.stat_actions as SectionConfig | undefined)) {
     delete config.stat_actions;
   }
+  // values equal to the defaults are not written
+  if (config.thresholds) {
+    const t = { ...config.thresholds };
+    for (const key of ['latency_warning', 'latency_critical'] as const) {
+      if (t[key] === DEFAULT_THRESHOLDS[key]) delete t[key];
+    }
+    config.thresholds = t;
+  }
   if (isEmpty(config.thresholds as Thresholds | undefined)) {
     delete config.thresholds;
   }
@@ -302,6 +315,28 @@ export const cleanConfig = (input: Config): Config => {
   return config;
 };
 
+/**
+ * Form data with the threshold defaults filled in, so the editor shows them.
+ */
+export const withDefaults = (config: Config): Config => ({
+  ...config,
+  thresholds: { ...DEFAULT_THRESHOLDS, ...config.thresholds },
+});
+
+const HELPERS: Record<string, TranslationKey> = {
+  ratio_min: 'editor.helper.ratio',
+  ratio_max: 'editor.helper.ratio',
+  latency_warning: 'editor.helper.latency',
+  pause_durations: 'editor.helper.pause',
+};
+
+/** Helper text below a field, if any */
+export const computeHelper = (
+  hass: HomeAssistant,
+  name: string,
+): string | undefined =>
+  HELPERS[name] ? localize(hass, HELPERS[name]) : undefined;
+
 export class AdGuardCardEditor extends LitElement {
   @state()
   private _config!: Config;
@@ -316,10 +351,11 @@ export class AdGuardCardEditor extends LitElement {
     return html`
       <ha-form
         .hass=${this.hass}
-        .data=${this._config}
+        .data=${withDefaults(this._config)}
         .schema=${getSchema(this.hass, this._config)}
         .computeLabel=${(s: HaFormSchema) =>
           localize(this.hass, s.label as TranslationKey)}
+        .computeHelper=${(s: HaFormSchema) => computeHelper(this.hass, s.name)}
         @value-changed=${this._valueChanged}
       ></ha-form>
     `;

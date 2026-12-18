@@ -6,6 +6,7 @@ export type TranslationKey =
   | 'card.stats.dns_queries_blocked'
   | 'card.stats.dns_queries_blocked_ratio'
   | 'card.stats.average_processing_speed'
+  | 'card.sections.statistics'
   | 'card.sections.switches'
   | 'card.sections.details'
   | 'card.health.ok'
@@ -23,6 +24,7 @@ export type TranslationKey =
   | 'card.ui.confirm'
   | 'card.ui.sent'
   | 'card.ui.pause'
+  | 'card.ui.pause_all'
   | 'editor.adguard_device'
   | 'editor.content'
   | 'editor.card_title'
@@ -66,4 +68,7 @@ export type TranslationKey =
   | 'editor.switch.safe_browsing'
   | 'editor.switch.parental'
   | 'editor.switch.safe_search'
-  | 'editor.switch.dhcp';
+  | 'editor.switch.dhcp'
+  | 'editor.helper.ratio'
+  | 'editor.helper.latency'
+  | 'editor.helper.pause';

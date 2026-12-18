@@ -31,6 +31,7 @@ export const getAdGuard = (
   if (!hassDevice) {
     return undefined;
   }
+  device.name = hassDevice.name_by_user ?? hassDevice.name ?? undefined;
 
   // Get all entities for the device
   const entities = getDeviceEntities(hass, hassDevice.id, hassDevice.name);

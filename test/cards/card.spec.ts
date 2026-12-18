@@ -241,6 +241,54 @@ describe('AdGuardCard', () => {
       ]);
     });
 
+    it('statistics is a collapsible section with a summary', async () => {
+      const el = await mount({ collapsed_sections: ['statistics'] });
+      expect($(el, '.tiles')).to.equal(null);
+      expect($(el, '.statistics .section-title')!.textContent).to.contain(
+        'Statistik',
+      );
+      expect($(el, '.statistics .summary')!.textContent).to.contain('26,1 %');
+      ($(el, '.statistics .section-head') as HTMLElement).click();
+      await el.updateComplete;
+      expect($$(el, '.tile')).to.have.length(4);
+    });
+
+    it('shows no tabs with a single device', async () => {
+      const el = await mount();
+      expect($(el, '.tabs')).to.equal(null);
+    });
+
+    it('tabs between several devices without merging their switches', async () => {
+      const second = makeDevice({
+        device_id: 'dev2',
+        name: 'AdGuard Zweit',
+        protection: entity('switch.schutz2', 'off', 'protection'),
+        switches: [entity('switch.filter2', 'on', 'filtering')],
+      });
+      device.name = 'AdGuard Home';
+      setupStub.callsFake(() => ({ holes: [device, second] }));
+      const el = await mount({ device_id: ['dev1', 'dev2'] });
+
+      const tabs = $$(el, '.tab');
+      expect(tabs.map((t) => t.textContent!.trim())).to.deep.equal([
+        'AdGuard Home',
+        'AdGuard Zweit',
+      ]);
+      expect(tabs[0]!.classList.contains('active')).to.equal(true);
+      // second device has protection off → critical marker
+      expect($(el, '.tab:nth-child(2) .tab-dot.critical')).to.not.equal(null);
+      expect($$(el, '.chip:not(.pause)')).to.have.length(3);
+      expect($(el, '.chip.pause')!.textContent).to.contain('(alle)');
+
+      (tabs[1] as HTMLElement).click();
+      await el.updateComplete;
+      expect($(el, '.tab.active')!.textContent).to.contain('Zweit');
+      expect(
+        $$(el, '.chip:not(.pause)').map((c) => c.textContent!.trim()),
+      ).to.deep.equal(['schutz2', 'filter2']);
+      expect($(el, '.health.critical')).to.not.equal(null);
+    });
+
     it('renders active switches as chips', async () => {
       const el = await mount();
       expect($$(el, '.chip:not(.pause)')).to.have.length(3);

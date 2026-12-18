@@ -80,6 +80,58 @@ export const styles = css`
     --mdc-icon-size: 14px;
   }
 
+  /* device tabs (several AdGuard instances), like book tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--divider-color);
+    margin-bottom: 2px;
+  }
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 6px 12px;
+    margin-bottom: -1px;
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: 10px 10px 0 0;
+    background: transparent;
+    color: var(--secondary-text-color);
+    font: inherit;
+    font-size: 0.85em;
+    cursor: pointer;
+  }
+  .tab.active {
+    border-color: var(--divider-color);
+    background: var(--acc-tile-bg);
+    color: var(--primary-text-color);
+    font-weight: 500;
+    box-shadow: inset 0 2px 0 var(--primary-color);
+  }
+  .tab-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tab-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--acc-ok);
+  }
+  .tab-dot.warning {
+    background: var(--acc-warning);
+  }
+  .tab-dot.critical {
+    background: var(--acc-critical);
+  }
+
   /* health */
   .health {
     display: flex;
@@ -286,6 +338,7 @@ export const styles = css`
   }
 
   /* section bodies are indented like a sub menu */
+  .tiles,
   .chips,
   .details-list,
   .row-divider {

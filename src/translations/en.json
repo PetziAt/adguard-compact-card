@@ -7,6 +7,7 @@
       "average_processing_speed": "Latency"
     },
     "sections": {
+      "statistics": "Statistics",
       "switches": "Controls",
       "details": "Details"
     },
@@ -27,7 +28,8 @@
       "loading": "Loading…",
       "confirm": "Confirm",
       "sent": "Sent",
-      "pause": "Pause {minutes} min"
+      "pause": "Pause {minutes} min",
+      "pause_all": "Pause {minutes} min (all)"
     }
   },
   "editor": {
@@ -36,13 +38,13 @@
     "card_title": "Card title",
     "card_icon": "Card icon",
     "statistics": "Statistics",
-    "stats": "Stat tiles",
+    "stats": "Tiles (drag to reorder)",
     "sparklines": "Tiles with 24h sparkline",
     "tile_style": "Tile style",
     "tile_style_colored": "Colored",
     "tile_style_plain": "Plain",
     "tile_colors": "Tile colors",
-    "switches": "Switches",
+    "switches": "Controls",
     "switch_mode": "Show switches",
     "switch_mode_active": "Active + required",
     "switch_mode_all": "All",
@@ -50,11 +52,11 @@
     "switch_list": "Selected switches",
     "pause_durations": "Pause buttons (minutes, empty = hidden)",
     "expected_on": "Required switches (off → warning)",
-    "health": "Health",
+    "health": "Thresholds",
     "latency_warning": "Latency warning (ms)",
     "latency_critical": "Latency critical (ms)",
-    "ratio_min": "Block ratio minimum (%)",
-    "ratio_max": "Block ratio maximum (%)",
+    "ratio_min": "Percent minimum (%)",
+    "ratio_max": "Percent maximum (%)",
     "layout": "Layout",
     "sections_to_exclude": "Sections to hide",
     "sections_collapsed_by_default": "Sections collapsed by default",
@@ -66,8 +68,8 @@
     "section": {
       "header": "Header",
       "health": "Health bar",
-      "statistics": "Stat tiles",
-      "switches": "Switches",
+      "statistics": "Statistics",
+      "switches": "Controls",
       "details": "Details"
     },
     "switch": {
@@ -78,6 +80,11 @@
       "parental": "Parental control",
       "safe_search": "Safe search",
       "dhcp": "DHCP server"
+    },
+    "helper": {
+      "ratio": "Empty = not checked",
+      "latency": "Default: warning 50 ms, critical 200 ms",
+      "pause": "With several devices this pauses all AdGuard instances"
     }
   }
 }

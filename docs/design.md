@@ -110,7 +110,7 @@ thresholds:
   ratio_min: 10 # optional
   ratio_max: 60 # optional
 exclude_sections: [] # header | health | statistics | switches | details
-collapsed_sections: [details] # Default; switches | details
+collapsed_sections: [details] # Default; statistics | switches | details
 exclude_entities: []
 entity_order: []
 stat_actions: # Default: tap → more-info
@@ -134,7 +134,7 @@ v1: `en`, `de`. Danach `es`, `he` (RTL von Anfang an über logische CSS-Properti
 ## Roadmap (nach v1)
 
 1. `es`, `he` inkl. RTL-Test.
-2. Mehrere AdGuard-Instanzen (`device_id` als Liste → Tabs).
+2. ~~Mehrere AdGuard-Instanzen (`device_id` als Liste → Tabs).~~ umgesetzt in 0.4.0
 3. Optional Pi-hole (eigene Rollen-Map).
 
 ## Offen

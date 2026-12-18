@@ -7,6 +7,9 @@ export interface AdGuardDevice {
   /** Unique identifier for the device */
   device_id: string;
 
+  /** Device name (name_by_user, else name) – tab label */
+  name?: string;
+
   /** Total DNS Queries */
   dns_queries?: EntityInformation;
 

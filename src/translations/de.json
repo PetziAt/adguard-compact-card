@@ -7,6 +7,7 @@
       "average_processing_speed": "Latenz"
     },
     "sections": {
+      "statistics": "Statistik",
       "switches": "Steuerelemente",
       "details": "Details"
     },
@@ -27,7 +28,8 @@
       "loading": "Lädt…",
       "confirm": "Bestätigen",
       "sent": "Gesendet",
-      "pause": "{minutes} Min Schutz aus"
+      "pause": "{minutes} Min Schutz aus",
+      "pause_all": "{minutes} Min Schutz aus (alle)"
     }
   },
   "editor": {
@@ -35,14 +37,14 @@
     "content": "Inhalt",
     "card_title": "Kartentitel",
     "card_icon": "Kartensymbol",
-    "statistics": "Statistiken",
-    "stats": "Kacheln",
+    "statistics": "Statistik",
+    "stats": "Kacheln (Reihenfolge per Ziehen)",
     "sparklines": "Kacheln mit 24h-Sparkline",
     "tile_style": "Kachel-Stil",
     "tile_style_colored": "Farbig",
     "tile_style_plain": "Schlicht",
     "tile_colors": "Kachelfarben",
-    "switches": "Schalter",
+    "switches": "Steuerelemente",
     "switch_mode": "Schalter anzeigen",
     "switch_mode_active": "Aktive + Pflicht",
     "switch_mode_all": "Alle",
@@ -50,11 +52,11 @@
     "switch_list": "Ausgewählte Schalter",
     "pause_durations": "Pause-Schalter (Minuten, leer = ausgeblendet)",
     "expected_on": "Pflicht-Schalter (aus → Warnung)",
-    "health": "Zustand",
+    "health": "Schwellwerte",
     "latency_warning": "Latenz Warnung (ms)",
     "latency_critical": "Latenz kritisch (ms)",
-    "ratio_min": "Blockquote Minimum (%)",
-    "ratio_max": "Blockquote Maximum (%)",
+    "ratio_min": "Prozent Minimum (%)",
+    "ratio_max": "Prozent Maximum (%)",
     "layout": "Layout",
     "sections_to_exclude": "Bereiche ausblenden",
     "sections_collapsed_by_default": "Standardmäßig eingeklappt",
@@ -66,8 +68,8 @@
     "section": {
       "header": "Kopfzeile",
       "health": "Zustandsleiste",
-      "statistics": "Kacheln",
-      "switches": "Schalter",
+      "statistics": "Statistik",
+      "switches": "Steuerelemente",
       "details": "Details"
     },
     "switch": {
@@ -78,6 +80,11 @@
       "parental": "Jugendschutz",
       "safe_search": "Sichere Suche",
       "dhcp": "DHCP-Server"
+    },
+    "helper": {
+      "ratio": "Leer = keine Prüfung",
+      "latency": "Standard: Warnung 50 ms, kritisch 200 ms",
+      "pause": "Wirkt bei mehreren Geräten auf alle AdGuard-Instanzen"
     }
   }
 }

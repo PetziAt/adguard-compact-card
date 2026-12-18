@@ -40,6 +40,11 @@ export interface RenderContext {
   hass: HomeAssistant;
   config: Config;
   setup: AdGuardSetup;
+  /** Device shown (selected tab) */
+  device: AdGuardDevice;
+  deviceIndex: number;
+  /** Health severity per device, for the tab markers */
+  deviceSeverity: Health['severity'][];
   health: Health;
   sparks: Record<string, SparkPoint[]>;
   /** End of the sparkline window (ms) */
@@ -58,6 +63,7 @@ export interface RenderContext {
   onToggleHealth: () => void;
   onSwitchAction: (entity: EntityInformation, action: string) => void;
   onPause: (minutes: number) => void;
+  onSelectDevice: (index: number) => void;
 }
 
 const STAT_ICONS: Record<StatKey, string> = {
@@ -89,7 +95,7 @@ const value = (hass: HomeAssistant, e: EntityInformation) =>
 const header = (ctx: RenderContext): TemplateResult | typeof nothing => {
   if (!show(ctx.config, 'header')) return nothing;
   const { hass, element, config } = ctx;
-  const primary = ctx.setup.holes[0]!;
+  const primary = ctx.device;
   const protectionOn = primary.protection?.state === 'on';
   const update = primary.updates[0];
   const installed = update?.attributes.installed_version;
@@ -122,6 +128,30 @@ const header = (ctx: RenderContext): TemplateResult | typeof nothing => {
       }
     </div>
   `;
+};
+
+/* -------------------------------------------------------------------- tabs */
+
+/**
+ * Device tabs, only with more than one device.
+ */
+const deviceTabs = (ctx: RenderContext): TemplateResult | typeof nothing => {
+  const { holes } = ctx.setup;
+  if (holes.length < 2) return nothing;
+  return html`<div class="tabs" role="tablist">
+    ${holes.map((d, i) => {
+      const sev = ctx.deviceSeverity[i] ?? 'ok';
+      return html`<button
+        class="tab ${i === ctx.deviceIndex ? 'active' : ''}"
+        role="tab"
+        aria-selected=${i === ctx.deviceIndex ? 'true' : 'false'}
+        @click=${() => ctx.onSelectDevice(i)}
+      >
+        <span class="tab-dot ${sev}"></span>
+        <span class="tab-label">${d.name ?? `AdGuard ${i + 1}`}</span>
+      </button>`;
+    })}
+  </div>`;
 };
 
 /* ------------------------------------------------------------------ health */
@@ -267,19 +297,34 @@ const tile = (
 
 const tiles = (ctx: RenderContext): TemplateResult | typeof nothing => {
   if (!show(ctx.config, 'statistics')) return nothing;
-  const device = ctx.setup.holes[0]!;
+  const device = ctx.device;
   const keys = ctx.config.stats ?? DEFAULT_STATS;
   const sparks = ctx.config.sparklines ?? DEFAULT_SPARKLINES;
   const anySpark = keys.some((k) => sparks.includes(k));
 
-  return html`<div class="tiles ${anySpark ? 'with-spark' : ''}">
-    ${keys.map((k) => tile(ctx, device, k, sparks.includes(k)))}
-  </div>`;
+  const summary = [
+    device.dns_queries_blocked_ratio,
+    device.average_processing_speed,
+  ]
+    .filter((e): e is EntityInformation => e !== undefined)
+    .map((e) => `${value(ctx.hass, e)} ${unit(e)}`.trim())
+    .join(' · ');
+
+  return section(
+    ctx,
+    'statistics',
+    localize(ctx.hass, 'card.sections.statistics'),
+    summary,
+    html`<div class="tiles ${anySpark ? 'with-spark' : ''}">
+      ${keys.map((k) => tile(ctx, device, k, sparks.includes(k)))}
+    </div>`,
+  );
 };
 
 /* --------------------------------------------------------------- sections */
 
 const SECTION_ICONS: Record<CollapsibleSections, string> = {
+  statistics: 'mdi:chart-box-outline',
   switches: 'mdi:toggle-switch-outline',
   details: 'mdi:information-outline',
 };
@@ -350,7 +395,13 @@ const pauseRow = (
             >${controlLabel(
               ctx,
               key,
-              localize(ctx.hass, 'card.ui.pause', { minutes: m }),
+              localize(
+                ctx.hass,
+                ctx.setup.holes.length > 1
+                  ? 'card.ui.pause_all'
+                  : 'card.ui.pause',
+                { minutes: m },
+              ),
             )}</span
           >
         </button>`;
@@ -385,7 +436,7 @@ const switchChip = (ctx: RenderContext, entity: EntityInformation) => {
 
 const switches = (ctx: RenderContext): TemplateResult | typeof nothing => {
   if (!show(ctx.config, 'switches')) return nothing;
-  const device = ctx.setup.holes[0]!;
+  const device = ctx.device;
   const list = visibleSwitches(device, ctx.config);
   if (list.length === 0) return nothing;
   const onCount = allSwitches(device).filter((s) => s.state === 'on').length;
@@ -402,7 +453,7 @@ const switches = (ctx: RenderContext): TemplateResult | typeof nothing => {
 
 const details = (ctx: RenderContext): TemplateResult | typeof nothing => {
   if (!show(ctx.config, 'details')) return nothing;
-  const device = ctx.setup.holes[0]!;
+  const device = ctx.device;
   const items = [
     ...(device.safe_searches_enforced ? [device.safe_searches_enforced] : []),
     ...device.sensors,
@@ -441,7 +492,7 @@ export const renderCompactCard = (ctx: RenderContext): TemplateResult => html`
     lang=${ctx.hass.language ?? 'en'}
     class=${ctx.hass.themes?.darkMode ? 'dark' : ''}
   >
-    ${header(ctx)} ${healthBar(ctx)} ${tiles(ctx)} ${switches(ctx)}
-    ${details(ctx)}
+    ${header(ctx)} ${deviceTabs(ctx)} ${healthBar(ctx)} ${tiles(ctx)}
+    ${switches(ctx)} ${details(ctx)}
   </ha-card>
 `;

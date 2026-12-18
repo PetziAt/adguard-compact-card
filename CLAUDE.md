@@ -65,7 +65,7 @@ The card type users reference in YAML is `custom:adguard-compact-card`.
 
 ### Multi-AdGuard mode
 
-When `device_id` is an array, discovery still merges switches into the first instance; stats, health and the header come from the **first** instance only. Proper multi-instance support (tabs) is on the roadmap.
+When `device_id` is an array, every device is discovered completely (no merging). The card shows a tab bar; header, health, stats, sparklines, controls and details all use the selected device (`_deviceIndex` in `cards/card.ts`). `adguard.pause_protection` has no device target, so pause buttons are labelled as affecting all instances.
 
 ### TypeScript path aliases
 

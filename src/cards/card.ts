@@ -70,6 +70,10 @@ export class AdGuardCard extends LitElement {
   @state()
   private _healthOpen = false;
 
+  /** Selected device tab */
+  @state()
+  private _deviceIndex = 0;
+
   @state()
   private _armed?: string;
 
@@ -157,8 +161,24 @@ export class AdGuardCard extends LitElement {
     return 3;
   }
 
+  /** Device of the selected tab (falls back to the first) */
+  private _device() {
+    const holes = this._setup?.holes ?? [];
+    return holes[this._deviceIndex] ?? holes[0];
+  }
+
+  private _selectDevice(index: number) {
+    if (index === this._deviceIndex) return;
+    this._deviceIndex = index;
+    this._healthOpen = false;
+    this._armed = undefined;
+    this._sparks = {};
+    this._sparkIds = this._sparkEntityIds().join(',');
+    void this._refreshSparks();
+  }
+
   private _sparkEntityIds(): string[] {
-    const device = this._setup?.holes[0];
+    const device = this._device();
     if (!device) return [];
     const stats = this._config.stats ?? DEFAULT_STATS;
     const sparks = this._config.sparklines ?? DEFAULT_SPARKLINES;
@@ -257,7 +277,7 @@ export class AdGuardCard extends LitElement {
       return html`<ha-card><div class="message">Loading…</div></ha-card>`;
     }
 
-    const primary = this._setup?.holes?.[0];
+    const primary = this._device();
     if (!primary) {
       return html`<ha-card
         ><div class="message">
@@ -273,6 +293,11 @@ export class AdGuardCard extends LitElement {
       hass: this._hass,
       config: this._config,
       setup: this._setup,
+      device: primary,
+      deviceIndex: this._setup.holes.indexOf(primary),
+      deviceSeverity: this._setup.holes.map(
+        (d) => evaluateHealth(d, this._config).severity,
+      ),
       health,
       sparks: this._sparks,
       sparkTo: this._sparkTo,
@@ -293,6 +318,7 @@ export class AdGuardCard extends LitElement {
       },
       onSwitchAction: (e, a) => this._switchAction(e, a),
       onPause: (m) => this._pause(m),
+      onSelectDevice: (i) => this._selectDevice(i),
     });
   }
 }

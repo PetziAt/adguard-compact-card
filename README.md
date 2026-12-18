@@ -35,7 +35,7 @@ device_id: <your AdGuard Home device id>
 
 | Option                              | Default                                        | Description                                                                                                                                                   |
 | ----------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `device_id`                         | –                                              | AdGuard Home device (required). A list is accepted; stats and health use the first device.                                                                    |
+| `device_id`                         | –                                              | AdGuard Home device (required). With a list, each device gets its own tab.                                                                                    |
 | `title` / `icon`                    | `AdGuard` / `mdi:shield-check`                 | Header                                                                                                                                                        |
 | `stats`                             | all four                                       | `dns_queries`, `dns_queries_blocked`, `dns_queries_blocked_ratio`, `average_processing_speed` – order = display order (drag to sort in the editor)            |
 | `sparklines`                        | ratio, speed                                   | Tiles with a 24h sparkline (recorder statistics, 5-min mean, one request every 5 minutes)                                                                     |
@@ -45,9 +45,9 @@ device_id: <your AdGuard Home device id>
 | `switch_list`                       | –                                              | Switches for `list` mode: `protection`, `filtering`, `query_log`, `safe_browsing`, `parental`, `safe_search`, `dhcp`                                          |
 | `pause_durations`                   | `[5, 15]`                                      | Pause buttons in minutes (first row under Controls, two-step confirm). Uses `adguard.pause_protection`; hidden if the service is missing or the list is empty |
 | `expected_on`                       | `[protection, filtering]`                      | Required switches; off → warning (protection → critical)                                                                                                      |
-| `thresholds`                        | `latency_warning: 50`, `latency_critical: 200` | Plus optional `ratio_min` / `ratio_max` (%)                                                                                                                   |
+| `thresholds`                        | `latency_warning: 50`, `latency_critical: 200` | Plus optional `ratio_min` / `ratio_max` (%, empty = not checked). The editor shows the defaults.                                                              |
 | `exclude_sections`                  | –                                              | `header`, `health`, `statistics`, `switches`, `details`                                                                                                       |
-| `collapsed_sections`                | `[details]`                                    | `switches`, `details`                                                                                                                                         |
+| `collapsed_sections`                | `[details]`                                    | `statistics`, `switches`, `details`                                                                                                                           |
 | `exclude_entities` / `entity_order` | –                                              | Same as adguard-card                                                                                                                                          |
 | `stat_actions`                      | tap → more-info                                | `tap_action` / `hold_action` / `double_tap_action` for the tiles                                                                                              |
 
@@ -56,6 +56,10 @@ Controls: tap toggles. Turning **protection** off and the pause buttons need a s
 > Sparklines need the sensors to be recorded. If they are excluded from the recorder, tiles show the value only.
 >
 > `dns_queries` and `dns_queries_blocked` are totals over AdGuard's statistics interval (rolling), so their sparkline shows a slowly moving sum, not a rate. That's why they have no sparkline by default.
+
+### Several AdGuard Home instances
+
+Give `device_id` a list. A tab bar below the header switches between the devices; each tab has a dot for its health. Stats, controls, details and sparklines always belong to the selected device. The pause buttons use `adguard.pause_protection`, which has no device target, so with several devices they are labelled "(all)" and pause every instance.
 
 ### Languages
 

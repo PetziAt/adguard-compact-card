@@ -1,4 +1,10 @@
-import { AdGuardCardEditor, cleanConfig, getSchema } from '@cards/editor';
+import {
+  AdGuardCardEditor,
+  cleanConfig,
+  computeHelper,
+  getSchema,
+  withDefaults,
+} from '@cards/editor';
 import type { HomeAssistant } from '@homeassistant-extras/hass/types';
 import type { Config } from '@type/config';
 import { expect } from 'chai';
@@ -85,6 +91,40 @@ describe('editor', () => {
       pause_durations: ['5', '15', 'x'] as unknown as number[],
     });
     expect(out.pause_durations).to.deep.equal([5, 15]);
+  });
+
+  it('shows threshold defaults and does not write them back', () => {
+    expect(withDefaults({ device_id: 'a' }).thresholds).to.deep.equal({
+      latency_warning: 50,
+      latency_critical: 200,
+    });
+    expect(
+      withDefaults({ device_id: 'a', thresholds: { latency_warning: 30 } })
+        .thresholds,
+    ).to.deep.equal({ latency_warning: 30, latency_critical: 200 });
+    expect(
+      cleanConfig({
+        device_id: 'a',
+        thresholds: { latency_warning: 50, latency_critical: 200 },
+      }),
+    ).to.deep.equal({ device_id: 'a' });
+    expect(
+      cleanConfig({
+        device_id: 'a',
+        thresholds: { latency_warning: 50, latency_critical: 300 },
+      }).thresholds,
+    ).to.deep.equal({ latency_critical: 300 });
+  });
+
+  it('has helper texts for thresholds and pause', () => {
+    expect(computeHelper(hass, 'ratio_min')).to.equal('Leer = keine Prüfung');
+    expect(computeHelper(hass, 'pause_durations')).to.contain('alle');
+    expect(computeHelper(hass, 'title')).to.equal(undefined);
+  });
+
+  it('editor labels use the card terms, no "Blockquote"', () => {
+    const de = JSON.stringify(require('../../src/translations/de.json'));
+    expect(de).to.not.contain('Blockquote');
   });
 
   it('cleanConfig keeps meaningful values', () => {
