@@ -1,8 +1,11 @@
 name: Release
 
+# Push a tag like v0.1.0 → build, test and create the GitHub release with the
+# bundled card attached. Versions below 1.0.0 or with a suffix (v1.2.0-beta.1)
+# are published as pre-releases.
 on:
-  release:
-    types: [published]
+  push:
+    tags: ['v*']
 
 permissions:
   contents: write
@@ -17,9 +20,17 @@ jobs:
           node-version: '24'
           cache: yarn
       - run: yarn install --frozen-lockfile
+      - run: yarn typecheck
       - run: yarn test
+      - name: Check tag matches package.json
+        run: |
+          pkg="v$(node -p "require('./package.json').version")"
+          [ "$pkg" = "${GITHUB_REF_NAME}" ] || { echo "tag ${GITHUB_REF_NAME} != package.json $pkg"; exit 1; }
       - run: yarn build
-      - name: Upload dist to release
+      - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" dist/adguard-compact-card.js --clobber
+        run: |
+          flags="--generate-notes --title ${GITHUB_REF_NAME}"
+          case "${GITHUB_REF_NAME}" in v0.*|*-*) flags="$flags --prerelease";; esac
+          gh release create "${GITHUB_REF_NAME}" dist/adguard-compact-card.js $flags
