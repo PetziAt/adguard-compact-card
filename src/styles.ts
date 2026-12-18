@@ -149,6 +149,27 @@ export const styles = css`
   .tile.critical .tile-value {
     color: var(--acc-color);
   }
+  /* colored tiles (original adguard-card look) */
+  .tile.colored {
+    --acc-color: #fff;
+    background: color-mix(in srgb, var(--tile-color) 72%, #000);
+    color: #fff;
+  }
+  .tile.colored .tile-head {
+    color: rgba(255, 255, 255, 0.85);
+  }
+  .tile.colored.warning,
+  .tile.colored.critical {
+    --acc-color: #fff;
+    box-shadow: inset 0 0 0 2px var(--acc-warning);
+  }
+  .tile.colored.critical {
+    box-shadow: inset 0 0 0 2px var(--acc-critical);
+  }
+  .tile.colored.warning .tile-value,
+  .tile.colored.critical .tile-value {
+    color: #fff;
+  }
   .tile-head {
     display: flex;
     align-items: center;
@@ -182,9 +203,6 @@ export const styles = css`
     height: 22px;
     display: block;
   }
-  .spark.empty {
-    height: 22px;
-  }
   .spark-line {
     fill: none;
     stroke: var(--acc-color);
@@ -215,22 +233,33 @@ export const styles = css`
 
   /* switch chips */
   .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: var(--acc-gap);
     margin-top: 6px;
   }
   .chip {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
+    min-width: 0;
+    min-height: 40px;
     padding: 6px 10px;
-    border-radius: 18px;
+    border-radius: 8px;
     font-size: 0.85em;
     cursor: pointer;
     background: var(--secondary-background-color, rgba(127, 127, 127, 0.1));
     color: var(--secondary-text-color);
     transition: background 0.2s;
+  }
+  .chip-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chip.confirming .chip-label {
+    white-space: normal;
+    line-height: 1.15;
   }
   .chip.on {
     background: color-mix(in srgb, var(--acc-on) 18%, transparent);
@@ -250,18 +279,22 @@ export const styles = css`
 
   /* details */
   .details-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 2px 12px;
+    display: flex;
+    flex-direction: column;
     margin-top: 6px;
     font-size: 0.85em;
   }
   .detail {
     display: flex;
     justify-content: space-between;
-    gap: 8px;
+    gap: 12px;
+    padding: 4px 2px;
     cursor: pointer;
     min-width: 0;
+    border-bottom: 1px solid var(--divider-color, rgba(127, 127, 127, 0.15));
+  }
+  .detail:last-child {
+    border-bottom: none;
   }
   .detail-name {
     color: var(--secondary-text-color);

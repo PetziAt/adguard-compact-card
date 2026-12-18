@@ -17,6 +17,8 @@ export type SwitchKey =
   | 'safe_search'
   | 'dhcp';
 
+export type TileStyle = 'colored' | 'plain';
+
 /** Which switches are shown */
 export type SwitchMode = 'active' | 'all' | 'list';
 
@@ -56,6 +58,12 @@ export interface Config {
 
   /** Stat tiles that get a 24h sparkline (default: ratio + speed) */
   sparklines?: StatKey[];
+
+  /** Tile look: colored backgrounds (default) or plain */
+  tile_style?: TileStyle;
+
+  /** Tile colors: HA color name (red, blue, …) or any CSS color */
+  tile_colors?: Partial<Record<StatKey, string>>;
 
   /** Which switches to show (default: active) */
   switches?: SwitchMode;
@@ -107,6 +115,47 @@ export const DEFAULT_SPARKLINES: StatKey[] = [
   'dns_queries_blocked_ratio',
   'average_processing_speed',
 ];
+
+/** Defaults follow the original adguard-card: blue, red, orange, green */
+export const DEFAULT_TILE_COLORS: Record<StatKey, string> = {
+  dns_queries: 'blue',
+  dns_queries_blocked: 'red',
+  dns_queries_blocked_ratio: 'orange',
+  average_processing_speed: 'green',
+};
+
+/** HA theme color names usable via the ui_color selector */
+export const HA_COLOR_NAMES = [
+  'primary',
+  'accent',
+  'red',
+  'pink',
+  'purple',
+  'deep-purple',
+  'indigo',
+  'blue',
+  'light-blue',
+  'cyan',
+  'teal',
+  'green',
+  'light-green',
+  'lime',
+  'yellow',
+  'amber',
+  'orange',
+  'deep-orange',
+  'brown',
+  'light-grey',
+  'grey',
+  'dark-grey',
+  'blue-grey',
+  'black',
+  'white',
+];
+
+/** Resolves a configured color to CSS */
+export const resolveColor = (color: string): string =>
+  HA_COLOR_NAMES.includes(color) ? `var(--${color}-color)` : color;
 
 export const DEFAULT_EXPECTED_ON: SwitchKey[] = ['protection', 'filtering'];
 

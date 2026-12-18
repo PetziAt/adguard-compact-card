@@ -50,6 +50,8 @@ device_id: <your AdGuard Home device id>
 
 Switch chips: tap toggles, turning **protection** off needs a second tap within 5 s; hold opens more-info.
 
+> Sparklines need the sensors to be recorded. If they are excluded from the recorder, tiles show the value only.
+>
 > `dns_queries` and `dns_queries_blocked` are totals over AdGuard's statistics interval (rolling), so their sparkline shows a slowly moving sum, not a rate. That's why they have no sparkline by default.
 
 ### Languages

@@ -6,6 +6,7 @@ import { localize } from '@localize/localize';
 import {
   type Config,
   DEFAULT_STATS,
+  DEFAULT_TILE_COLORS,
   type SectionConfig,
   SWITCH_KEYS,
   type Thresholds,
@@ -26,8 +27,8 @@ const options = (
     label: localize(hass, `${prefix}.${value}` as TranslationKey),
   }));
 
-const multiSelect = (opts: SelectOption[]) => ({
-  select: { multiple: true, mode: 'list' as const, options: opts },
+const multiSelect = (opts: SelectOption[], reorder = false) => ({
+  select: { multiple: true, mode: 'list' as const, reorder, options: opts },
 });
 
 const ACTION_SCHEMA: HaFormSchema[] = [
@@ -87,15 +88,51 @@ export const getSchema = (
         {
           name: 'stats',
           label: 'editor.stats',
-          selector: multiSelect(options(hass, DEFAULT_STATS, 'card.stats')),
+          selector: multiSelect(
+            options(hass, DEFAULT_STATS, 'card.stats'),
+            true,
+          ),
         },
         {
           name: 'sparklines',
           label: 'editor.sparklines',
           selector: multiSelect(options(hass, DEFAULT_STATS, 'card.stats')),
         },
+        {
+          name: 'tile_style',
+          label: 'editor.tile_style',
+          selector: {
+            select: {
+              mode: 'dropdown',
+              options: ['colored', 'plain'].map((v) => ({
+                value: v,
+                label: localize(
+                  hass,
+                  `editor.tile_style_${v}` as TranslationKey,
+                ),
+              })),
+            },
+          },
+        },
       ],
     },
+    ...((config.tile_style ?? 'colored') === 'colored'
+      ? [
+          {
+            name: 'tile_colors',
+            label: 'editor.tile_colors',
+            type: 'expandable',
+            icon: 'mdi:palette',
+            schema: DEFAULT_STATS.map((key) => ({
+              name: key,
+              label: `card.stats.${key}`,
+              selector: {
+                ui_color: { default_color: DEFAULT_TILE_COLORS[key] },
+              },
+            })),
+          },
+        ]
+      : []),
     {
       name: 'switches_group',
       label: 'editor.switches',
@@ -124,7 +161,7 @@ export const getSchema = (
               {
                 name: 'switch_list',
                 label: 'editor.switch_list',
-                selector: multiSelect(switchOpts),
+                selector: multiSelect(switchOpts, true),
               },
             ]
           : []),
@@ -227,6 +264,9 @@ export const cleanConfig = (input: Config): Config => {
   }
   if (isEmpty(config.thresholds as Thresholds | undefined)) {
     delete config.thresholds;
+  }
+  if (isEmpty(config.tile_colors)) {
+    delete config.tile_colors;
   }
   if (config.switches !== 'list') {
     delete config.switch_list;

@@ -33,6 +33,28 @@ describe('editor', () => {
       expect(n, key).to.include(key);
     }
     expect(n).to.not.include('switch_list');
+    expect(n).to.include('tile_colors');
+    expect(n).to.include('tile_style');
+  });
+
+  it('stats selector is sortable', () => {
+    const find = (schema: unknown[], name: string): unknown =>
+      schema
+        .map((s) => s as { name: string; schema?: unknown[] })
+        .map((s) =>
+          s.name === name ? s : s.schema ? find(s.schema, name) : undefined,
+        )
+        .find(Boolean);
+    const stats = find(getSchema(hass, { device_id: 'x' }), 'stats') as {
+      selector: { select: { reorder: boolean } };
+    };
+    expect(stats.selector.select.reorder).to.equal(true);
+  });
+
+  it('hides tile colors for plain tiles', () => {
+    expect(
+      names(getSchema(hass, { device_id: 'x', tile_style: 'plain' })),
+    ).to.not.include('tile_colors');
   });
 
   it('shows switch_list only in list mode', () => {
@@ -48,6 +70,7 @@ describe('editor', () => {
       collapsed_sections: [],
       exclude_entities: [],
       stat_actions: {},
+      tile_colors: {},
       thresholds: { latency_warning: undefined },
       switches: 'active',
       switch_list: ['dhcp'],

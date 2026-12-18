@@ -17,6 +17,8 @@ import {
   DEFAULT_SPARKLINES,
   DEFAULT_STATS,
   DEFAULT_THRESHOLDS,
+  DEFAULT_TILE_COLORS,
+  resolveColor,
   type StatKey,
 } from '@type/config';
 import type { TranslationKey } from '@type/locale';
@@ -26,6 +28,7 @@ import type {
   EntityInformation,
 } from '@type/types';
 import { html, nothing, svg, type TemplateResult } from 'lit';
+import { styleMap } from 'lit/directives/style-map.js';
 
 /**
  * Everything the templates need. The card owns the UI state and passes
@@ -205,7 +208,8 @@ const sparkline = (ctx: RenderContext, entityId: string) => {
     ctx.sparkFrom,
     ctx.sparkTo,
   );
-  if (!paths) return html`<div class="spark empty"></div>`;
+  // no data (e.g. entity not recorded) → no reserved space
+  if (!paths) return nothing;
   return html`<svg
     class="spark"
     viewBox="0 0 100 24"
@@ -229,10 +233,13 @@ const tile = (
   const actions = config.stat_actions ?? {
     tap_action: { action: 'more-info' },
   };
+  const colored = (config.tile_style ?? 'colored') === 'colored';
+  const color = config.tile_colors?.[key] ?? DEFAULT_TILE_COLORS[key];
 
   return html`
     <div
-      class="tile ${tileSeverity(key, entity, config)}"
+      class="tile ${colored ? 'colored' : ''} ${tileSeverity(key, entity, config)}"
+      style=${styleMap(colored ? { '--tile-color': resolveColor(color) } : {})}
       @action=${handleClickAction(element, actions, entity)}
       .actionHandler=${actionHandler(actions)}
     >

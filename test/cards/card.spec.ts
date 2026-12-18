@@ -187,6 +187,33 @@ describe('AdGuardCard', () => {
       expect($(el, '.switches .summary')!.textContent).to.equal('3/6');
     });
 
+    it('colors tiles by default and allows overrides / plain style', async () => {
+      let el = await mount({ tile_colors: { dns_queries: '#123456' } });
+      const tiles = $$(el, '.tile') as HTMLElement[];
+      expect(tiles.every((t) => t.classList.contains('colored'))).to.equal(
+        true,
+      );
+      expect(tiles[0]!.style.getPropertyValue('--tile-color')).to.equal(
+        '#123456',
+      );
+      expect(tiles[1]!.style.getPropertyValue('--tile-color')).to.equal(
+        'var(--red-color)',
+      );
+      fixtureCleanup();
+      el = await mount({ tile_style: 'plain' });
+      expect($$(el, '.tile.colored')).to.have.length(0);
+    });
+
+    it('renders tiles in the configured order', async () => {
+      const el = await mount({
+        stats: ['average_processing_speed', 'dns_queries'],
+      });
+      expect($$(el, '.tile-label').map((e) => e.textContent)).to.deep.equal([
+        'Latenz',
+        'Abfragen',
+      ]);
+    });
+
     it('renders active switches as chips', async () => {
       const el = await mount();
       expect($$(el, '.chip')).to.have.length(3);
@@ -205,7 +232,8 @@ describe('AdGuardCard', () => {
         'sensor.speed',
       ]);
       expect($$(el, 'svg.spark')).to.have.length(1);
-      expect($$(el, '.spark.empty')).to.have.length(1);
+      // no data for sensor.speed → nothing reserved
+      expect($$(el, '.spark')).to.have.length(1);
       el.remove();
     });
 
