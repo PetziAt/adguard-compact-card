@@ -1,0 +1,1 @@
+# adguard-compact-card
