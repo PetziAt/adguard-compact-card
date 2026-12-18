@@ -129,6 +129,8 @@ export const styles = css`
     }
   }
   .tile {
+    position: relative;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -198,20 +200,30 @@ export const styles = css`
     font-weight: 400;
     margin-inline-start: 1px;
   }
+  /* sparkline sits behind the value, so tiles keep their height */
   .spark {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
     width: 100%;
-    height: 22px;
-    display: block;
+    height: 30%;
+    pointer-events: none;
+  }
+  .tile-head,
+  .tile-value {
+    position: relative;
+    z-index: 1;
   }
   .spark-line {
     fill: none;
     stroke: var(--acc-color);
     stroke-width: 1.5;
     stroke-linejoin: round;
+    opacity: 0.7;
   }
   .spark-area {
     fill: var(--acc-color);
-    opacity: 0.15;
+    opacity: 0.12;
   }
 
   /* sections */
@@ -232,34 +244,41 @@ export const styles = css`
   }
 
   /* switch chips */
+  /* section bodies are indented like a sub menu */
+  .chips,
+  .details-list {
+    margin: 6px var(--acc-indent, 16px) 0;
+  }
   .chips {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
     gap: var(--acc-gap);
-    margin-top: 6px;
   }
   .chip {
     display: flex;
     align-items: center;
-    gap: 8px;
+    justify-content: center;
+    gap: 6px;
     min-width: 0;
-    min-height: 40px;
-    padding: 6px 10px;
+    min-height: 32px;
+    padding: 4px 8px;
     border-radius: 8px;
-    font-size: 0.85em;
+    font-size: 0.8em;
     cursor: pointer;
     background: var(--secondary-background-color, rgba(127, 127, 127, 0.1));
     color: var(--secondary-text-color);
     transition: background 0.2s;
   }
+  /* long labels hyphenate onto a second line instead of being cut */
   .chip-label {
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .chip.confirming .chip-label {
-    white-space: normal;
+    text-align: center;
     line-height: 1.15;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
   }
   .chip.on {
     background: color-mix(in srgb, var(--acc-on) 18%, transparent);
@@ -281,7 +300,6 @@ export const styles = css`
   .details-list {
     display: flex;
     flex-direction: column;
-    margin-top: 6px;
     font-size: 0.85em;
   }
   .detail {

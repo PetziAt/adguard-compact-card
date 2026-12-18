@@ -368,7 +368,7 @@ const details = (ctx: RenderContext): TemplateResult | typeof nothing => {
  * Renders the compact card.
  */
 export const renderCompactCard = (ctx: RenderContext): TemplateResult => html`
-  <ha-card>
+  <ha-card lang=${ctx.hass.language ?? 'en'}>
     ${header(ctx)} ${healthBar(ctx)} ${tiles(ctx)} ${switches(ctx)}
     ${details(ctx)}
   </ha-card>
