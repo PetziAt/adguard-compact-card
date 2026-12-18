@@ -30,6 +30,23 @@
       "sent": "Sent",
       "pause": "Pause {minutes} min",
       "pause_all": "Pause {minutes} min (all)"
+    },
+    "entity": {
+      "protection": "Protection",
+      "filtering": "Filtering",
+      "query_log": "Query log",
+      "safe_browsing": "Safe browsing",
+      "parental": "Parental control",
+      "safe_search": "Safe search",
+      "dhcp": "DHCP server",
+      "dns_queries": "DNS queries",
+      "dns_queries_blocked": "DNS queries blocked",
+      "dns_queries_blocked_ratio": "DNS queries blocked ratio",
+      "average_processing_speed": "Average processing speed",
+      "parental_control_blocked": "Parental control blocked",
+      "safe_browsing_blocked": "Safe browsing blocked",
+      "safe_searches_enforced": "Safe searches enforced",
+      "rules_count": "Rules count"
     }
   },
   "editor": {
@@ -61,13 +78,13 @@
     "sections_to_exclude": "Sections to hide",
     "sections_collapsed_by_default": "Sections collapsed by default",
     "entities_to_exclude": "Entities to exclude",
-    "interactions": "Stat tile actions",
+    "interactions": "Statistics tile actions",
     "tap_action": "Tap action",
     "hold_action": "Hold action",
     "double_tap_action": "Double tap action",
     "section": {
       "header": "Header",
-      "health": "Health bar",
+      "health": "Warning bar",
       "statistics": "Statistics",
       "switches": "Controls",
       "details": "Details"

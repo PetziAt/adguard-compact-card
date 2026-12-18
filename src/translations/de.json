@@ -30,6 +30,23 @@
       "sent": "Gesendet",
       "pause": "{minutes} Min Schutz aus",
       "pause_all": "{minutes} Min Schutz aus (alle)"
+    },
+    "entity": {
+      "protection": "Schutz",
+      "filtering": "Filterung",
+      "query_log": "Abfrageprotokoll",
+      "safe_browsing": "Safe Browsing",
+      "parental": "Jugendschutz",
+      "safe_search": "Sichere Suche",
+      "dhcp": "DHCP-Server",
+      "dns_queries": "DNS-Abfragen",
+      "dns_queries_blocked": "Blockierte DNS-Abfragen",
+      "dns_queries_blocked_ratio": "Anteil blockierter DNS-Abfragen",
+      "average_processing_speed": "Durchschnittliche Verarbeitungsgeschwindigkeit",
+      "parental_control_blocked": "Durch Jugendschutz blockiert",
+      "safe_browsing_blocked": "Durch Safe Browsing blockiert",
+      "safe_searches_enforced": "Sichere Suchvorgänge erzwungen",
+      "rules_count": "Anzahl Regeln"
     }
   },
   "editor": {
@@ -61,13 +78,13 @@
     "sections_to_exclude": "Bereiche ausblenden",
     "sections_collapsed_by_default": "Standardmäßig eingeklappt",
     "entities_to_exclude": "Entitäten ausschließen",
-    "interactions": "Aktionen der Kacheln",
+    "interactions": "Aktionen der Statistik-Kacheln",
     "tap_action": "Tippen",
     "hold_action": "Halten",
     "double_tap_action": "Doppelt tippen",
     "section": {
       "header": "Kopfzeile",
-      "health": "Zustandsleiste",
+      "health": "Warnleiste",
       "statistics": "Statistik",
       "switches": "Steuerelemente",
       "details": "Details"

@@ -17,6 +17,8 @@ export interface HealthIssue {
   kind: IssueKind;
   entity_id: string;
   name: string;
+  /** Translation key of the entity, to localize `name` */
+  translation_key?: string;
   /** Current value, for numeric checks */
   value?: number;
   /** Limit that was crossed, for numeric checks */
@@ -69,6 +71,7 @@ export const evaluateHealth = (
         kind: 'unavailable',
         entity_id: e.entity_id,
         name: nameOf(e),
+        translation_key: e.translation_key,
       });
     }
   }
@@ -82,6 +85,7 @@ export const evaluateHealth = (
         kind: 'switch_off',
         entity_id: sw.entity_id,
         name: nameOf(sw),
+        translation_key: sw.translation_key,
       });
     }
   }
@@ -106,6 +110,7 @@ export const evaluateHealth = (
         kind: 'latency',
         entity_id: device.average_processing_speed.entity_id,
         name: nameOf(device.average_processing_speed),
+        translation_key: device.average_processing_speed.translation_key,
         value: speed,
       });
     }
@@ -119,6 +124,7 @@ export const evaluateHealth = (
       severity: 'warning' as const,
       entity_id: device.dns_queries_blocked_ratio.entity_id,
       name: nameOf(device.dns_queries_blocked_ratio),
+      translation_key: device.dns_queries_blocked_ratio.translation_key,
       value: ratio,
     };
     if (min !== undefined && ratio < min) {

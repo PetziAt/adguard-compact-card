@@ -1,5 +1,5 @@
 import type { HomeAssistant } from '@homeassistant-extras/hass/types';
-import { localize } from '@localize/localize';
+import { entityName, localize } from '@localize/localize';
 import { expect } from 'chai';
 import * as de from '../../src/translations/de.json';
 import * as en from '../../src/translations/en.json';
@@ -38,6 +38,42 @@ describe('localize', () => {
         limit: 50,
       }),
     ).to.equal('Latency 60 ms ≥ 50 ms');
+  });
+
+  it('uses the base language for regional variants', () => {
+    expect(localize(hass('de-AT'), 'card.stats.dns_queries')).to.equal(
+      'Abfragen',
+    );
+    expect(localize(hass('en-GB'), 'card.stats.dns_queries')).to.equal(
+      'Queries',
+    );
+  });
+
+  describe('entityName', () => {
+    it('translates default names from a German server for English users', () => {
+      expect(entityName(hass('en'), 'Schutz', 'protection')).to.equal(
+        'Protection',
+      );
+      expect(entityName(hass('en'), 'Anzahl Regeln', 'rules_count')).to.equal(
+        'Rules count',
+      );
+    });
+
+    it('translates default English names for German users', () => {
+      expect(entityName(hass('de'), 'Query log', 'query_log')).to.equal(
+        'Abfrageprotokoll',
+      );
+    });
+
+    it('keeps names the user set', () => {
+      expect(entityName(hass('en'), 'Protokoll', 'query_log')).to.equal(
+        'Protokoll',
+      );
+    });
+
+    it('keeps names without translation key', () => {
+      expect(entityName(hass('en'), 'Schutz', undefined)).to.equal('Schutz');
+    });
   });
 
   it('de has exactly the same keys as en', () => {

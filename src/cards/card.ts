@@ -274,7 +274,11 @@ export class AdGuardCard extends LitElement {
 
   override render() {
     if (!this._hass || !this._config) {
-      return html`<ha-card><div class="message">Loading…</div></ha-card>`;
+      return html`<ha-card
+        ><div class="message">
+          ${this._hass ? localize(this._hass, 'card.ui.loading') : '…'}
+        </div></ha-card
+      >`;
     }
 
     const primary = this._device();

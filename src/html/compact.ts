@@ -10,7 +10,7 @@ import {
 import { fireEvent } from '@homeassistant-extras/hass/common/dom/fire_event';
 import type { ActionHandlerEvent } from '@homeassistant-extras/hass/data/lovelace/action_handler';
 import type { HomeAssistant } from '@homeassistant-extras/hass/types';
-import { localize } from '@localize/localize';
+import { entityName, localize } from '@localize/localize';
 import {
   type CollapsibleSections,
   type Config,
@@ -158,7 +158,7 @@ const deviceTabs = (ctx: RenderContext): TemplateResult | typeof nothing => {
 
 const issueText = (hass: HomeAssistant, i: Health['issues'][number]) =>
   localize(hass, `card.health.${i.kind}` as TranslationKey, {
-    name: i.name,
+    name: entityName(hass, i.name, i.translation_key),
     value:
       i.value !== undefined
         ? formatNumber(i.value, hass.language, { maximumFractionDigits: 1 })
@@ -427,7 +427,11 @@ const switchChip = (ctx: RenderContext, entity: EntityInformation) => {
         >${controlLabel(
           ctx,
           entity.entity_id,
-          entity.attributes.friendly_name ?? entity.entity_id,
+          entityName(
+            ctx.hass,
+            entity.attributes.friendly_name ?? entity.entity_id,
+            entity.translation_key,
+          ),
         )}</span
       >
     </div>
@@ -476,7 +480,13 @@ const details = (ctx: RenderContext): TemplateResult | typeof nothing => {
               .hass=${ctx.hass}
               .stateObj=${ctx.hass.states[e.entity_id]}
             ></ha-state-icon>
-            <span class="detail-name">${e.attributes.friendly_name}</span>
+            <span class="detail-name"
+              >${entityName(
+                ctx.hass,
+                e.attributes.friendly_name ?? e.entity_id,
+                e.translation_key,
+              )}</span
+            >
             <span class="detail-value">${value(ctx.hass, e)}${unit(e)}</span>
           </div>`,
       )}

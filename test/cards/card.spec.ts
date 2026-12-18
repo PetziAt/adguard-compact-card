@@ -289,6 +289,34 @@ describe('AdGuardCard', () => {
       expect($(el, '.health.critical')).to.not.equal(null);
     });
 
+    it('shows entity names in the user language (German server, English user)', async () => {
+      (hass as unknown as { language: string }).language = 'en';
+      device.switches = [
+        entity('switch.filterung', 'on', 'filtering', {
+          friendly_name: 'Filterung',
+        }),
+        entity('switch.log', 'on', 'query_log', { friendly_name: 'Protokoll' }),
+      ];
+      device.sensors = [
+        entity('sensor.rules', '1', 'rules_count', {
+          friendly_name: 'Anzahl Regeln',
+        }),
+      ];
+      const el = await mount({ collapsed_sections: [] });
+      expect(
+        $$(el, '.chip:not(.pause) .chip-label').map((c) =>
+          c.textContent!.trim(),
+        ),
+      ).to.deep.equal(['Protection', 'Filtering', 'Protokoll']);
+      expect(
+        $$(el, '.detail-name').map((c) => c.textContent!.trim()),
+      ).to.include('Rules count');
+      expect($(el, '.statistics .section-title')!.textContent).to.contain(
+        'Statistics',
+      );
+      expect($(el, '.chip.pause')!.textContent).to.contain('Pause 5 min');
+    });
+
     it('renders active switches as chips', async () => {
       const el = await mount();
       expect($$(el, '.chip:not(.pause)')).to.have.length(3);
