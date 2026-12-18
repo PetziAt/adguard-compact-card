@@ -98,6 +98,8 @@ stats: # Reihenfolge = Anzeige, Default alle vier
 sparklines: # Default: ratio + speed
   - dns_queries_blocked_ratio
   - average_processing_speed
+tile_style: colored # colored | plain
+tile_colors: { dns_queries: blue } # HA-Farbname oder CSS-Farbe
 switches: active # active | all | list
 switch_list: [protection, filtering] # nur bei switches: list
 expected_on: [protection, filtering] # Default

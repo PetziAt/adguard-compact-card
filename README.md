@@ -33,20 +33,22 @@ type: custom:adguard-compact-card
 device_id: <your AdGuard Home device id>
 ```
 
-| Option                              | Default                                        | Description                                                                                                           |
-| ----------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `device_id`                         | –                                              | AdGuard Home device (required). A list is accepted; stats and health use the first device.                            |
-| `title` / `icon`                    | `AdGuard` / `mdi:shield-check`                 | Header                                                                                                                |
-| `stats`                             | all four                                       | `dns_queries`, `dns_queries_blocked`, `dns_queries_blocked_ratio`, `average_processing_speed` – order = display order |
-| `sparklines`                        | ratio, speed                                   | Tiles with a 24h sparkline (recorder statistics, 5-min mean, one request every 5 minutes)                             |
-| `switches`                          | `active`                                       | `active` (on + required), `all`, `list`                                                                               |
-| `switch_list`                       | –                                              | Switches for `list` mode: `protection`, `filtering`, `query_log`, `safe_browsing`, `parental`, `safe_search`, `dhcp`  |
-| `expected_on`                       | `[protection, filtering]`                      | Required switches; off → warning (protection → critical)                                                              |
-| `thresholds`                        | `latency_warning: 50`, `latency_critical: 200` | Plus optional `ratio_min` / `ratio_max` (%)                                                                           |
-| `exclude_sections`                  | –                                              | `header`, `health`, `statistics`, `switches`, `details`                                                               |
-| `collapsed_sections`                | `[details]`                                    | `switches`, `details`                                                                                                 |
-| `exclude_entities` / `entity_order` | –                                              | Same as adguard-card                                                                                                  |
-| `stat_actions`                      | tap → more-info                                | `tap_action` / `hold_action` / `double_tap_action` for the tiles                                                      |
+| Option                              | Default                                        | Description                                                                                                                                        |
+| ----------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `device_id`                         | –                                              | AdGuard Home device (required). A list is accepted; stats and health use the first device.                                                         |
+| `title` / `icon`                    | `AdGuard` / `mdi:shield-check`                 | Header                                                                                                                                             |
+| `stats`                             | all four                                       | `dns_queries`, `dns_queries_blocked`, `dns_queries_blocked_ratio`, `average_processing_speed` – order = display order (drag to sort in the editor) |
+| `sparklines`                        | ratio, speed                                   | Tiles with a 24h sparkline (recorder statistics, 5-min mean, one request every 5 minutes)                                                          |
+| `tile_style`                        | `colored`                                      | `colored` (blue/red/orange/green like adguard-card) or `plain`                                                                                     |
+| `tile_colors`                       | –                                              | Per tile: HA color name (`red`, `teal`, …) or any CSS color, e.g. `tile_colors: { dns_queries: purple }`                                           |
+| `switches`                          | `active`                                       | `active` (on + required), `all`, `list`                                                                                                            |
+| `switch_list`                       | –                                              | Switches for `list` mode: `protection`, `filtering`, `query_log`, `safe_browsing`, `parental`, `safe_search`, `dhcp`                               |
+| `expected_on`                       | `[protection, filtering]`                      | Required switches; off → warning (protection → critical)                                                                                           |
+| `thresholds`                        | `latency_warning: 50`, `latency_critical: 200` | Plus optional `ratio_min` / `ratio_max` (%)                                                                                                        |
+| `exclude_sections`                  | –                                              | `header`, `health`, `statistics`, `switches`, `details`                                                                                            |
+| `collapsed_sections`                | `[details]`                                    | `switches`, `details`                                                                                                                              |
+| `exclude_entities` / `entity_order` | –                                              | Same as adguard-card                                                                                                                               |
+| `stat_actions`                      | tap → more-info                                | `tap_action` / `hold_action` / `double_tap_action` for the tiles                                                                                   |
 
 Switch chips: tap toggles, turning **protection** off needs a second tap within 5 s; hold opens more-info.
 
