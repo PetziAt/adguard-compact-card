@@ -1,9 +1,11 @@
 name: Release
 
-# Push a tag like v0.1.0 → build, test and create the GitHub release with the
-# bundled card attached. Versions below 1.0.0 or with a suffix (v1.2.0-beta.1)
-# are published as pre-releases.
+# Creates the GitHub release for the version in package.json, with the bundled
+# card attached. Start it via Actions → Release → "Run workflow", or by pushing
+# a tag v<version>. Versions below 1.0.0 or with a suffix (1.2.0-beta.1) are
+# published as pre-releases. If the release already exists, the asset is replaced.
 on:
+  workflow_dispatch:
   push:
     tags: ['v*']
 
@@ -22,15 +24,24 @@ jobs:
       - run: yarn install --frozen-lockfile
       - run: yarn typecheck
       - run: yarn test
-      - name: Check tag matches package.json
+      - name: Resolve tag
+        id: tag
         run: |
-          pkg="v$(node -p "require('./package.json').version")"
-          [ "$pkg" = "${GITHUB_REF_NAME}" ] || { echo "tag ${GITHUB_REF_NAME} != package.json $pkg"; exit 1; }
+          tag="v$(node -p "require('./package.json').version")"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "$tag" ]; then
+            echo "tag ${GITHUB_REF_NAME} != package.json $tag"; exit 1
+          fi
+          echo "name=$tag" >> "$GITHUB_OUTPUT"
       - run: yarn build
-      - name: Create release
+      - name: Create or update release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.name }}
         run: |
-          flags="--generate-notes --title ${GITHUB_REF_NAME}"
-          case "${GITHUB_REF_NAME}" in v0.*|*-*) flags="$flags --prerelease";; esac
-          gh release create "${GITHUB_REF_NAME}" dist/adguard-compact-card.js $flags
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/adguard-compact-card.js --clobber
+          else
+            flags="--generate-notes --title $TAG --target $GITHUB_SHA"
+            case "$TAG" in v0.*|*-*) flags="$flags --prerelease";; esac
+            gh release create "$TAG" dist/adguard-compact-card.js $flags
+          fi
