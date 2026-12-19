@@ -14,7 +14,7 @@ Works with the **AdGuard Home core integration** – no extra integration, no ca
 
 - **Statistics** – queries, blocked, percent and latency as tiles; colored (adjustable, darker at night) or plain; sortable; optional 24h sparklines from the recorder
 - **Health bar** – appears only when something is wrong: unavailable entities, required switches turned off, latency above the thresholds, percent outside a range
-- **Controls** – switches as tiles, showing active + required ones by default; **pause buttons** (5 / 15 min, configurable) via `adguard.pause_protection`
+- **Controls** – switches as tiles, showing active + required ones by default; **pause buttons** (5 / 15 min, configurable) via `adguard.pause_protection`; a second row to **update the filter lists** and **open the AdGuard Home web UI**
 - **Two-step confirm** – turning protection off and pausing need a second tap (red "Confirm"), so nothing happens by accident
 - **Several AdGuard instances** as tabs, with a health dot per instance
 - **Version and update hint** in the header
@@ -79,6 +79,10 @@ tile_colors:
   dns_queries: purple
 switches: active
 pause_durations: [5, 15, 60]
+extra_actions: [refresh, admin]
+admin_link: true
+admin_urls:
+  ce76bd55d8e9587c90f289b0b3a7dddd: https://adguard.example.com
 expected_on: [protection, filtering, query_log]
 thresholds:
   latency_warning: 30
@@ -100,6 +104,9 @@ collapsed_sections: [details]
 | `switches`           | `active`                                       | `active` (on + required), `all`, `list`                                                                                                            |
 | `switch_list`        | –                                              | Switches for `list` mode, in order: `protection`, `filtering`, `query_log`, `safe_browsing`, `parental`, `safe_search`, `dhcp`                     |
 | `pause_durations`    | `[5, 15]`                                      | Pause buttons in minutes; `[]` hides them                                                                                                          |
+| `extra_actions`      | `[refresh, admin]`                             | Second control row: `refresh` (update filters), `admin` (open AdGuard); `[]` hides the row                                                         |
+| `admin_link`         | `false`                                        | Enables the admin button; until then it is greyed out                                                                                              |
+| `admin_urls`         | URL from the integration                       | Admin URL per device id, e.g. your reverse proxy address                                                                                           |
 | `expected_on`        | `[protection, filtering]`                      | Required switches: off → warning (protection → critical)                                                                                           |
 | `thresholds`         | `latency_warning: 50`, `latency_critical: 200` | Plus optional `ratio_min` / `ratio_max` (%)                                                                                                        |
 | `exclude_sections`   | –                                              | `header`, `health`, `statistics`, `switches`, `details`                                                                                            |
@@ -129,6 +136,9 @@ Affected tiles get a colored border.
 - **Tap** toggles a switch, **hold** opens the entity's details.
 - **Turning protection off** and the **pause buttons** need a second tap within 5 seconds: the button turns red ("Confirm"), the second tap runs it and shows "Sent".
 - **Pause** calls `adguard.pause_protection`; AdGuard Home turns protection back on by itself afterwards. The buttons are greyed out while protection is already off and hidden if the service is not available.
+- **Update filters** calls `adguard.refresh` with `force: true` (no confirmation) and reloads all filter lists. Hidden if the service is not available.
+- **Open AdGuard** opens the web UI of the selected device. The URL comes from the integration (the address you set it up with, or the app page if AdGuard Home runs as a Home Assistant app) and can be changed per device. App pages open in place, other URLs in a new tab. The button stays greyed out until you enable it (`admin_link: true`) – the integration's address is often a LAN IP that doesn't work from outside.
+- The second row has a subtle tint; change it with the CSS variable `--acc-extra-tint` (theme or card-mod).
 
 ### Sparklines
 
@@ -139,7 +149,7 @@ The card loads 24 hours of 5-minute averages from Home Assistant's recorder – 
 
 ### Several AdGuard Home instances
 
-Give `device_id` a list. A tab bar below the header switches between the devices; each tab has a dot showing its health. Everything below belongs to the selected device. `adguard.pause_protection` has no device target, so with several devices the pause buttons are labelled "(all)" and pause every instance.
+Give `device_id` a list. A tab bar below the header switches between the devices; each tab has a dot showing its health. Everything below belongs to the selected device. `adguard.pause_protection` has no device target, so with several devices the pause buttons are labelled "(all)" and pause every instance. The same goes for `adguard.refresh` ("Update filters (all)"). The admin button always opens the selected device.
 
 ### Languages
 
@@ -152,6 +162,7 @@ The card follows the language of your Home Assistant profile: English and German
 | Card not found after installing              | Reload the browser and clear its cache; check the resource under **Settings → Dashboards → Resources** |
 | No sparklines                                | The sensors are not recorded – check `recorder: exclude` in your configuration                         |
 | No pause buttons                             | `adguard.pause_protection` not available (update Home Assistant) or `pause_durations: []`              |
+| "Open AdGuard" is grey                       | Enable it (`admin_link: true`); without a URL from the integration set one in `admin_urls`             |
 | A switch is missing                          | Default `switches: active` shows only switches that are on plus `expected_on`; use `switches: all`     |
 | Warning for a switch you turn off on purpose | Remove it from `expected_on`                                                                           |
 

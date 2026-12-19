@@ -2,6 +2,7 @@ import {
   AdGuardCardEditor,
   cleanConfig,
   computeHelper,
+  computeLabel,
   getSchema,
   withDefaults,
 } from '@cards/editor';
@@ -125,6 +126,56 @@ describe('editor', () => {
   it('editor labels use the card terms, no "Blockquote"', () => {
     const de = JSON.stringify(require('../../src/translations/de.json'));
     expect(de).to.not.contain('Blockquote');
+  });
+
+  it('second row: shows defaults, writes only real changes', () => {
+    const h = {
+      language: 'de',
+      devices: {
+        a: { name: 'AdGuard Home', configuration_url: 'http://10.0.0.2:3000' },
+      },
+    } as unknown as HomeAssistant;
+    const data = withDefaults({ device_id: 'a' }, h);
+    expect(data.extra_actions).to.deep.equal(['refresh', 'admin']);
+    expect(data.admin_urls).to.deep.equal({ a: 'http://10.0.0.2:3000' });
+
+    expect(cleanConfig({ ...data, admin_link: false }, h)).to.deep.equal({
+      device_id: 'a',
+    });
+    expect(
+      cleanConfig(
+        {
+          device_id: 'a',
+          extra_actions: [],
+          admin_link: true,
+          admin_urls: { a: 'https://ag.example', gone: 'http://x' },
+        },
+        h,
+      ),
+    ).to.deep.equal({
+      device_id: 'a',
+      extra_actions: [],
+      admin_link: true,
+      admin_urls: { a: 'https://ag.example' },
+    });
+  });
+
+  it('lists one admin URL field per device, labelled with its name', () => {
+    const h = {
+      language: 'de',
+      devices: { a: { name: 'AdGuard Home', name_by_user: 'Primär' } },
+    } as unknown as HomeAssistant;
+    const schema = getSchema(h, { device_id: ['a'] }) as unknown[];
+    const urls = JSON.stringify(schema);
+    expect(names(schema)).to.include.members(['admin_link', 'admin_urls', 'a']);
+    expect(urls).to.contain('Primär');
+    expect(
+      names(getSchema(h, { device_id: 'a', extra_actions: ['refresh'] })),
+    ).to.not.include('admin_link');
+    expect(computeLabel(h, 'editor.admin_link')).to.equal(
+      'Admin-Link aktivieren',
+    );
+    expect(computeLabel(h, 'Primär')).to.equal('Primär');
   });
 
   it('cleanConfig keeps meaningful values', () => {

@@ -1,3 +1,4 @@
+import { openAdmin } from '@common/admin-url';
 import { evaluateHealth, type Health } from '@common/health';
 import type { SparkPoint } from '@common/sparkline';
 import {
@@ -233,12 +234,25 @@ export class AdGuardCard extends LitElement {
     }
     clearTimeout(this._confirmTimer);
     this._armed = undefined;
+    this._flashSent(key);
+    return true;
+  }
+
+  /** Shows "sent" on a control for a moment */
+  private _flashSent(key: string) {
     this._sent = key;
     clearTimeout(this._sentTimer);
     this._sentTimer = setTimeout(() => {
       this._sent = undefined;
     }, SENT_MS);
-    return true;
+  }
+
+  /** Reloads all filter lists (`adguard.refresh`, force), no confirmation */
+  private _refresh() {
+    clearTimeout(this._confirmTimer);
+    this._armed = undefined;
+    this._flashSent('refresh');
+    void this._hass.callService('adguard', 'refresh', { force: true });
   }
 
   /**
@@ -270,6 +284,15 @@ export class AdGuardCard extends LitElement {
     void this._hass.callService('adguard', 'pause_protection', {
       duration: pauseDuration(minutes),
     });
+  }
+
+  /** `services` is part of HA's hass object, not of the slim local type */
+  private _hasService(service: string): boolean {
+    return !!(
+      this._hass as HomeAssistant & {
+        services?: Record<string, Record<string, unknown>>;
+      }
+    ).services?.adguard?.[service];
   }
 
   override render() {
@@ -310,18 +333,16 @@ export class AdGuardCard extends LitElement {
       healthOpen: this._healthOpen,
       armed: this._armed,
       sent: this._sent,
-      // `services` is part of HA's hass object, not of the slim local type
-      canPause: !!(
-        this._hass as HomeAssistant & {
-          services?: Record<string, Record<string, unknown>>;
-        }
-      ).services?.adguard?.pause_protection,
+      canPause: this._hasService('pause_protection'),
+      canRefresh: this._hasService('refresh'),
       onToggleSection: (s) => this._toggleSection(s),
       onToggleHealth: () => {
         this._healthOpen = !this._healthOpen;
       },
       onSwitchAction: (e, a) => this._switchAction(e, a),
       onPause: (m) => this._pause(m),
+      onRefresh: () => this._refresh(),
+      onOpenAdmin: (href) => openAdmin(href),
       onSelectDevice: (i) => this._selectDevice(i),
     });
   }
