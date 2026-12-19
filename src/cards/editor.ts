@@ -1,3 +1,4 @@
+import { configurationUrl } from '@common/admin-url';
 import { fireEvent } from '@homeassistant-extras/hass/common/dom/fire_event';
 import type { HaFormSchema } from '@homeassistant-extras/hass/components/ha-form/types';
 import type { SelectOption } from '@homeassistant-extras/hass/data/selector';
@@ -5,6 +6,7 @@ import type { HomeAssistant } from '@homeassistant-extras/hass/types';
 import { localize } from '@localize/localize';
 import {
   type Config,
+  DEFAULT_EXTRA_ACTIONS,
   DEFAULT_STATS,
   DEFAULT_THRESHOLDS,
   DEFAULT_TILE_COLORS,
@@ -31,6 +33,31 @@ const options = (
 const multiSelect = (opts: SelectOption[], reorder = false) => ({
   select: { multiple: true, mode: 'list' as const, reorder, options: opts },
 });
+
+/** Configured device ids as a list */
+const deviceIds = (config: Config): string[] =>
+  (Array.isArray(config.device_id)
+    ? config.device_id
+    : [config.device_id]
+  ).filter(Boolean);
+
+const registryDevice = (hass: HomeAssistant, id: string) =>
+  (hass.devices as Record<string, unknown> | undefined)?.[id] as
+    { name?: string | null; name_by_user?: string | null } | undefined;
+
+/** Default admin URL per device: the integration's configuration URL */
+export const defaultAdminUrls = (
+  hass: HomeAssistant | undefined,
+  config: Config,
+): Record<string, string> => {
+  const out: Record<string, string> = {};
+  if (!hass) return out;
+  for (const id of deviceIds(config)) {
+    const url = configurationUrl(registryDevice(hass, id));
+    if (url) out[id] = url;
+  }
+  return out;
+};
 
 const ACTION_SCHEMA: HaFormSchema[] = [
   {
@@ -183,6 +210,37 @@ export const getSchema = (
           label: 'editor.expected_on',
           selector: multiSelect(switchOpts),
         },
+        {
+          name: 'extra_actions',
+          label: 'editor.extra_actions',
+          selector: multiSelect(
+            options(hass, DEFAULT_EXTRA_ACTIONS, 'editor.extra_action'),
+          ),
+        },
+        ...((config.extra_actions ?? DEFAULT_EXTRA_ACTIONS).includes('admin')
+          ? [
+              {
+                name: 'admin_link',
+                label: 'editor.admin_link',
+                selector: { boolean: {} },
+              },
+              {
+                name: 'admin_urls',
+                label: 'editor.admin_urls',
+                type: 'expandable',
+                icon: 'mdi:open-in-new',
+                schema: deviceIds(config).map((id) => {
+                  const dev = registryDevice(hass, id);
+                  return {
+                    name: id,
+                    // device names are shown as is (see computeLabel)
+                    label: dev?.name_by_user ?? dev?.name ?? id,
+                    selector: { text: { type: 'url' } },
+                  };
+                }),
+              },
+            ]
+          : []),
       ],
     },
     {
@@ -269,7 +327,7 @@ const isEmpty = (obj: object | undefined) =>
  * Cleans an editor value: drops empty lists/objects, collapses a single
  * device id to a string.
  */
-export const cleanConfig = (input: Config): Config => {
+export const cleanConfig = (input: Config, hass?: HomeAssistant): Config => {
   const config = { ...input };
 
   if (Array.isArray(config.device_id) && config.device_id.length === 1) {
@@ -296,6 +354,29 @@ export const cleanConfig = (input: Config): Config => {
   if (config.switches !== 'list') {
     delete config.switch_list;
   }
+  // second row: defaults are not written; an empty list (hidden) is kept
+  const extra = config.extra_actions;
+  if (
+    extra &&
+    extra.length === DEFAULT_EXTRA_ACTIONS.length &&
+    DEFAULT_EXTRA_ACTIONS.every((a) => extra.includes(a))
+  ) {
+    delete config.extra_actions;
+  }
+  if (!config.admin_link) delete config.admin_link;
+  // admin URLs: only real overrides for configured devices
+  if (config.admin_urls) {
+    const defaults = defaultAdminUrls(hass, config);
+    const ids = deviceIds(config);
+    const urls: Record<string, string> = {};
+    for (const [id, url] of Object.entries(config.admin_urls)) {
+      const value = url?.trim();
+      if (value && ids.includes(id) && value !== defaults[id]) urls[id] = value;
+    }
+    if (Object.keys(urls).length) config.admin_urls = urls;
+    else delete config.admin_urls;
+  }
+
   // the select returns strings; keep minutes numeric
   if (config.pause_durations) {
     config.pause_durations = config.pause_durations
@@ -318,9 +399,11 @@ export const cleanConfig = (input: Config): Config => {
 /**
  * Form data with the threshold defaults filled in, so the editor shows them.
  */
-export const withDefaults = (config: Config): Config => ({
+export const withDefaults = (config: Config, hass?: HomeAssistant): Config => ({
   ...config,
   thresholds: { ...DEFAULT_THRESHOLDS, ...config.thresholds },
+  extra_actions: config.extra_actions ?? DEFAULT_EXTRA_ACTIONS,
+  admin_urls: { ...defaultAdminUrls(hass, config), ...config.admin_urls },
 });
 
 const HELPERS: Record<string, TranslationKey> = {
@@ -328,7 +411,15 @@ const HELPERS: Record<string, TranslationKey> = {
   ratio_max: 'editor.helper.ratio',
   latency_warning: 'editor.helper.latency',
   pause_durations: 'editor.helper.pause',
+  extra_actions: 'editor.helper.extra',
+  admin_link: 'editor.helper.admin_link',
 };
+
+/** Translation keys are localized, device names (admin URLs) shown as is */
+export const computeLabel = (hass: HomeAssistant, label = ''): string =>
+  /^(editor|card)\./.test(label)
+    ? localize(hass, label as TranslationKey)
+    : label;
 
 /** Helper text below a field, if any */
 export const computeHelper = (
@@ -351,10 +442,9 @@ export class AdGuardCardEditor extends LitElement {
     return html`
       <ha-form
         .hass=${this.hass}
-        .data=${withDefaults(this._config)}
+        .data=${withDefaults(this._config, this.hass)}
         .schema=${getSchema(this.hass, this._config)}
-        .computeLabel=${(s: HaFormSchema) =>
-          localize(this.hass, s.label as TranslationKey)}
+        .computeLabel=${(s: HaFormSchema) => computeLabel(this.hass, s.label)}
         .computeHelper=${(s: HaFormSchema) => computeHelper(this.hass, s.name)}
         @value-changed=${this._valueChanged}
       ></ha-form>
@@ -370,7 +460,7 @@ export class AdGuardCardEditor extends LitElement {
   }
 
   private _valueChanged(ev: CustomEvent) {
-    const config = cleanConfig(ev.detail.value as Config);
+    const config = cleanConfig(ev.detail.value as Config, this.hass);
 
     // @ts-expect-error config-changed is a HA editor event not in the local fireEvent map
     fireEvent(this, 'config-changed', { config });

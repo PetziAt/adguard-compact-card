@@ -15,6 +15,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - ✅ Controls: active / all / selected switches, pause buttons via `adguard.pause_protection`, two-step confirm
 - ✅ Several AdGuard Home devices as tabs
 - ✅ English and German, entity names in the user language
+- ✅ 0.4.3: second control row – update filters (`adguard.refresh`), open the AdGuard Home web UI
 
 ## ⏳ 0.5 Entity names from Home Assistant
 

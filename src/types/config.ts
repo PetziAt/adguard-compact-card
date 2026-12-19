@@ -19,6 +19,9 @@ export type SwitchKey =
 
 export type TileStyle = 'colored' | 'plain';
 
+/** Buttons of the second control row */
+export type ExtraAction = 'refresh' | 'admin';
+
 /** Which switches are shown */
 export type SwitchMode = 'active' | 'all' | 'list';
 
@@ -73,6 +76,15 @@ export interface Config {
 
   /** Pause buttons in minutes (default 5, 15). Empty list hides them. Needs `adguard.pause_protection`. */
   pause_durations?: number[];
+
+  /** Second control row: filter refresh and admin link (default: both). Empty list hides the row. */
+  extra_actions?: ExtraAction[];
+
+  /** Admin link is clickable only when enabled (default: false → greyed out) */
+  admin_link?: boolean;
+
+  /** Admin URL per device id (default: the device's configuration URL from the integration) */
+  admin_urls?: Record<string, string>;
 
   /** Switches that must be on; off → health warning/critical (default: protection, filtering) */
   expected_on?: SwitchKey[];
@@ -161,6 +173,8 @@ export const resolveColor = (color: string): string =>
   HA_COLOR_NAMES.includes(color) ? `var(--${color}-color)` : color;
 
 export const DEFAULT_PAUSE_DURATIONS = [5, 15];
+
+export const DEFAULT_EXTRA_ACTIONS: ExtraAction[] = ['refresh', 'admin'];
 
 export const DEFAULT_EXPECTED_ON: SwitchKey[] = ['protection', 'filtering'];
 

@@ -29,7 +29,10 @@
       "confirm": "Confirm",
       "sent": "Sent",
       "pause": "Pause {minutes} min",
-      "pause_all": "Pause {minutes} min (all)"
+      "pause_all": "Pause {minutes} min (all)",
+      "refresh": "Update filters",
+      "refresh_all": "Update filters (all)",
+      "admin": "Open AdGuard"
     },
     "entity": {
       "protection": "Protection",
@@ -69,6 +72,9 @@
     "switch_list": "Selected switches",
     "pause_durations": "Pause buttons (minutes, empty = hidden)",
     "expected_on": "Required switches (off → warning)",
+    "extra_actions": "Second row (empty = hidden)",
+    "admin_link": "Enable admin link",
+    "admin_urls": "Admin URLs",
     "health": "Thresholds",
     "latency_warning": "Latency warning (ms)",
     "latency_critical": "Latency critical (ms)",
@@ -101,7 +107,13 @@
     "helper": {
       "ratio": "Empty = not checked",
       "latency": "Default: warning 50 ms, critical 200 ms",
-      "pause": "With several devices this pauses all AdGuard instances"
+      "pause": "With several devices this pauses all AdGuard instances",
+      "extra": "Update reloads all filter lists, on all instances when several devices are set",
+      "admin_link": "Until enabled the button stays grey. The URL comes from the integration and can be changed per device under Admin URLs"
+    },
+    "extra_action": {
+      "refresh": "Update filters",
+      "admin": "Open AdGuard"
     }
   }
 }

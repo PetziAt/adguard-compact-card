@@ -29,7 +29,10 @@
       "confirm": "Bestätigen",
       "sent": "Gesendet",
       "pause": "{minutes} Min Schutz aus",
-      "pause_all": "{minutes} Min Schutz aus (alle)"
+      "pause_all": "{minutes} Min Schutz aus (alle)",
+      "refresh": "Filter aktualisieren",
+      "refresh_all": "Filter aktualisieren (alle)",
+      "admin": "AdGuard öffnen"
     },
     "entity": {
       "protection": "Schutz",
@@ -69,6 +72,9 @@
     "switch_list": "Ausgewählte Schalter",
     "pause_durations": "Pause-Schalter (Minuten, leer = ausgeblendet)",
     "expected_on": "Pflicht-Schalter (aus → Warnung)",
+    "extra_actions": "Zweite Zeile (leer = ausgeblendet)",
+    "admin_link": "Admin-Link aktivieren",
+    "admin_urls": "Admin-URLs",
     "health": "Schwellwerte",
     "latency_warning": "Latenz Warnung (ms)",
     "latency_critical": "Latenz kritisch (ms)",
@@ -101,7 +107,13 @@
     "helper": {
       "ratio": "Leer = keine Prüfung",
       "latency": "Standard: Warnung 50 ms, kritisch 200 ms",
-      "pause": "Wirkt bei mehreren Geräten auf alle AdGuard-Instanzen"
+      "pause": "Wirkt bei mehreren Geräten auf alle AdGuard-Instanzen",
+      "extra": "Aktualisieren lädt alle Filterlisten neu, bei mehreren Geräten auf allen Instanzen",
+      "admin_link": "Ohne Aktivierung bleibt der Button grau. Die URL kommt aus der Integration und lässt sich unter Admin-URLs pro Gerät ändern"
+    },
+    "extra_action": {
+      "refresh": "Filter aktualisieren",
+      "admin": "AdGuard öffnen"
     }
   }
 }

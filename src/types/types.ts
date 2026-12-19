@@ -10,6 +10,9 @@ export interface AdGuardDevice {
   /** Device name (name_by_user, else name) – tab label */
   name?: string;
 
+  /** Configuration URL the integration sets on the device (admin UI) */
+  config_url?: string;
+
   /** Total DNS Queries */
   dns_queries?: EntityInformation;
 

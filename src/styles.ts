@@ -408,6 +408,31 @@ export const styles = css`
     opacity: 0.4;
     pointer-events: none;
   }
+  /* second row (refresh, admin): tinted with a gradient so it stands apart
+     from the pause row and the switches. Override via --acc-extra-tint. */
+  .chip.extra {
+    --acc-extra-mix: color-mix(
+      in srgb,
+      var(--acc-extra-tint, var(--primary-color)) 16%,
+      var(--acc-tile-bg)
+    );
+    background: linear-gradient(
+      90deg,
+      var(--acc-tile-bg),
+      var(--acc-extra-mix)
+    );
+    border-color: color-mix(
+      in srgb,
+      var(--acc-extra-tint, var(--primary-color)) 35%,
+      var(--divider-color)
+    );
+  }
+  .chip.extra ha-icon {
+    color: var(--acc-extra-tint, var(--primary-color));
+  }
+  .chip.extra[disabled] {
+    filter: grayscale(1);
+  }
   /* two-step confirmation, like the slzb-card restart button */
   .chip.armed {
     background: color-mix(in srgb, var(--acc-critical) 18%, var(--acc-tile-bg));

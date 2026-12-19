@@ -1,6 +1,6 @@
 # adguard-compact-card – Design v1
 
-Stand: 2026-12-18 (v0.4.2) · Repo: `PetziAt/adguard-compact-card` · Lizenz: MIT
+Stand: 2026-12-18 (v0.4.3) · Repo: `PetziAt/adguard-compact-card` · Lizenz: MIT
 
 > Ursprüngliches Design-Dokument. Der aktuelle Funktionsumfang und alle Optionen stehen im [README](../README.md), die Planung in der [ROADMAP](../ROADMAP.md).
 

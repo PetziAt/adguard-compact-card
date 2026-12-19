@@ -1,3 +1,4 @@
+import { configurationUrl } from '@common/admin-url';
 import { mapEntitiesByTranslationKey } from '@common/map-entities';
 import { shouldSkipEntity } from '@common/skip-entity';
 import { sortEntitiesByOrder } from '@common/sort-entities';
@@ -32,6 +33,7 @@ export const getAdGuard = (
     return undefined;
   }
   device.name = hassDevice.name_by_user ?? hassDevice.name ?? undefined;
+  device.config_url = configurationUrl(hassDevice);
 
   // Get all entities for the device
   const entities = getDeviceEntities(hass, hassDevice.id, hassDevice.name);

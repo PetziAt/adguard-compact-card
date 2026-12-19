@@ -1,3 +1,4 @@
+import { adminHref } from '@common/admin-url';
 import { formatNumber } from '@common/format-number';
 import type { Health } from '@common/health';
 import { show } from '@common/show-section';
@@ -14,6 +15,7 @@ import { entityName, localize } from '@localize/localize';
 import {
   type CollapsibleSections,
   type Config,
+  DEFAULT_EXTRA_ACTIONS,
   DEFAULT_PAUSE_DURATIONS,
   DEFAULT_SPARKLINES,
   DEFAULT_STATS,
@@ -59,10 +61,14 @@ export interface RenderContext {
   sent?: string;
   /** `adguard.pause_protection` is available */
   canPause: boolean;
+  /** `adguard.refresh` is available */
+  canRefresh: boolean;
   onToggleSection: (section: CollapsibleSections) => void;
   onToggleHealth: () => void;
   onSwitchAction: (entity: EntityInformation, action: string) => void;
   onPause: (minutes: number) => void;
+  onRefresh: () => void;
+  onOpenAdmin: (href: string) => void;
   onSelectDevice: (index: number) => void;
 }
 
@@ -410,12 +416,69 @@ const pauseRow = (
     <div class="row-divider"></div>`;
 };
 
+/**
+ * Second fixed row: filter refresh (all instances) and the admin link of the
+ * selected device. The admin link stays greyed out until it is enabled.
+ */
+const extraRow = (
+  ctx: RenderContext,
+  device: AdGuardDevice,
+): TemplateResult | typeof nothing => {
+  const actions = ctx.config.extra_actions ?? DEFAULT_EXTRA_ACTIONS;
+  const showRefresh = actions.includes('refresh') && ctx.canRefresh;
+  const showAdmin = actions.includes('admin');
+  if (!showRefresh && !showAdmin) return nothing;
+  const href = adminHref(ctx.config, device);
+  const adminOn = !!ctx.config.admin_link && !!href;
+
+  return html`<div class="chips extra-row">
+      ${
+        showRefresh
+          ? html`<button
+              class="chip extra refresh ${controlState(ctx, 'refresh')}"
+              @click=${() => ctx.onRefresh()}
+            >
+              <ha-icon icon="mdi:refresh"></ha-icon>
+              <span class="chip-label"
+                >${controlLabel(
+                  ctx,
+                  'refresh',
+                  localize(
+                    ctx.hass,
+                    ctx.setup.holes.length > 1
+                      ? 'card.ui.refresh_all'
+                      : 'card.ui.refresh',
+                  ),
+                )}</span
+              >
+            </button>`
+          : nothing
+      }
+      ${
+        showAdmin
+          ? html`<button
+              class="chip extra admin"
+              ?disabled=${!adminOn}
+              title=${adminOn ? href! : ''}
+              @click=${() => href && ctx.onOpenAdmin(href)}
+            >
+              <ha-icon icon="mdi:open-in-new"></ha-icon>
+              <span class="chip-label"
+                >${localize(ctx.hass, 'card.ui.admin')}</span
+              >
+            </button>`
+          : nothing
+      }
+    </div>
+    <div class="row-divider"></div>`;
+};
+
 const switchChip = (ctx: RenderContext, entity: EntityInformation) => {
   const on = entity.state === 'on';
   const stateObj = ctx.hass.states[entity.entity_id];
   return html`
     <div
-      class="chip ${on ? 'on' : 'off'} ${controlState(ctx, entity.entity_id)}"
+      class="chip switch ${on ? 'on' : 'off'} ${controlState(ctx, entity.entity_id)}"
       role="switch"
       aria-checked=${on ? 'true' : 'false'}
       @action=${(ev: ActionHandlerEvent) =>
@@ -450,7 +513,7 @@ const switches = (ctx: RenderContext): TemplateResult | typeof nothing => {
     'switches',
     localize(ctx.hass, 'card.sections.switches'),
     `${onCount}/${allSwitches(device).length}`,
-    html`${pauseRow(ctx, device)}
+    html`${pauseRow(ctx, device)}${extraRow(ctx, device)}
       <div class="chips">${list.map((s) => switchChip(ctx, s))}</div>`,
   );
 };

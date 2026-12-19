@@ -277,14 +277,14 @@ describe('AdGuardCard', () => {
       expect(tabs[0]!.classList.contains('active')).to.equal(true);
       // second device has protection off → critical marker
       expect($(el, '.tab:nth-child(2) .tab-dot.critical')).to.not.equal(null);
-      expect($$(el, '.chip:not(.pause)')).to.have.length(3);
+      expect($$(el, '.chip.switch')).to.have.length(3);
       expect($(el, '.chip.pause')!.textContent).to.contain('(alle)');
 
       (tabs[1] as HTMLElement).click();
       await el.updateComplete;
       expect($(el, '.tab.active')!.textContent).to.contain('Zweit');
       expect(
-        $$(el, '.chip:not(.pause)').map((c) => c.textContent!.trim()),
+        $$(el, '.chip.switch').map((c) => c.textContent!.trim()),
       ).to.deep.equal(['schutz2', 'filter2']);
       expect($(el, '.health.critical')).to.not.equal(null);
     });
@@ -304,9 +304,7 @@ describe('AdGuardCard', () => {
       ];
       const el = await mount({ collapsed_sections: [] });
       expect(
-        $$(el, '.chip:not(.pause) .chip-label').map((c) =>
-          c.textContent!.trim(),
-        ),
+        $$(el, '.chip.switch .chip-label').map((c) => c.textContent!.trim()),
       ).to.deep.equal(['Protection', 'Filtering', 'Protokoll']);
       expect(
         $$(el, '.detail-name').map((c) => c.textContent!.trim()),
@@ -319,7 +317,7 @@ describe('AdGuardCard', () => {
 
     it('renders active switches as chips', async () => {
       const el = await mount();
-      expect($$(el, '.chip:not(.pause)')).to.have.length(3);
+      expect($$(el, '.chip.switch')).to.have.length(3);
       expect($$(el, '.chip.on')).to.have.length(3);
     });
 
@@ -332,7 +330,7 @@ describe('AdGuardCard', () => {
     });
 
     it('hides pause buttons without the service or with an empty list', async () => {
-      let el = await mount({ pause_durations: [] });
+      let el = await mount({ pause_durations: [], extra_actions: [] });
       expect($$(el, '.chip.pause')).to.have.length(0);
       expect($(el, '.row-divider')).to.equal(null);
       fixtureCleanup();
@@ -376,6 +374,73 @@ describe('AdGuardCard', () => {
       expect(callWS.called).to.equal(false);
       expect($$(el, '.spark')).to.have.length(0);
       el.remove();
+    });
+  });
+
+  describe('second row (refresh, admin)', () => {
+    beforeEach(() => {
+      (hass as unknown as { services: object }).services = {
+        adguard: { pause_protection: {}, refresh: {} },
+      };
+    });
+
+    it('shows refresh and a greyed out admin link by default', async () => {
+      device.config_url = 'http://10.0.0.2:3000';
+      const el = await mount();
+      expect(
+        $$(el, '.chip.extra .chip-label').map((e) => e.textContent!.trim()),
+      ).to.deep.equal(['Filter aktualisieren', 'AdGuard öffnen']);
+      expect(($(el, '.chip.admin') as HTMLButtonElement).disabled).to.equal(
+        true,
+      );
+      // pause row + second row each get a divider
+      expect($$(el, '.row-divider')).to.have.length(2);
+    });
+
+    it('enables the admin link only when switched on and a URL exists', async () => {
+      let el = await mount({ admin_link: true });
+      expect(($(el, '.chip.admin') as HTMLButtonElement).disabled).to.equal(
+        true,
+      );
+      fixtureCleanup();
+      el = await mount({
+        admin_link: true,
+        admin_urls: { dev1: 'https://ag.example' },
+      });
+      expect(($(el, '.chip.admin') as HTMLButtonElement).disabled).to.equal(
+        false,
+      );
+    });
+
+    it('hides the row with an empty list, refresh without the service', async () => {
+      let el = await mount({ extra_actions: [] });
+      expect($$(el, '.chip.extra')).to.have.length(0);
+      fixtureCleanup();
+      (hass as unknown as { services: object }).services = {
+        adguard: { pause_protection: {} },
+      };
+      el = await mount();
+      expect($$(el, '.chip.refresh')).to.have.length(0);
+      expect($$(el, '.chip.admin')).to.have.length(1);
+    });
+
+    it('labels refresh as affecting all instances with several devices', async () => {
+      const second = makeDevice({ device_id: 'dev2' });
+      setupStub.callsFake(() => ({ holes: [device, second] }));
+      const el = await mount({ device_id: ['dev1', 'dev2'] });
+      expect($(el, '.chip.refresh')!.textContent).to.contain('(alle)');
+    });
+
+    it('calls adguard.refresh with force at once and shows "sent"', async () => {
+      const el = await mount();
+      ($(el, '.chip.refresh') as HTMLButtonElement).click();
+      expect((hass.callService as SinonStub).firstCall.args).to.deep.equal([
+        'adguard',
+        'refresh',
+        { force: true },
+      ]);
+      await el.updateComplete;
+      expect($(el, '.chip.refresh')!.classList.contains('sent')).to.equal(true);
     });
   });
 
